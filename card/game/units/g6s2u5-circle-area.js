@@ -8,7 +8,7 @@
 //   ⑤ 원의 넓이 구하는 방법(잘라서 직사각형)     ⑥ 원의 넓이 구하기
 //   ⑦ 여러 가지 원의 넓이(반원, 원의 1/4, 고리 모양, 정사각형 − 원)
 //  소수 계산 오차가 없도록 길이·넓이는 모두 100배 한 정수(1/100 단위)로 계산해요.
-//  원주율은 문제마다 3.14 / 3.1 / 3 중 하나를 문제 글에 알려 줘요.
+//  원주율은 문제마다 3.1 / 3 중 하나를 문제 글에 알려 줘요. (3.14는 쓰지 않아요)
 // =============================================================
 const rnd = n => Math.floor(Math.random() * n);
 const between = (a, b) => a + rnd(b - a + 1);
@@ -22,7 +22,7 @@ function h2s(v) {
   return (neg ? '-' : '') + (fp ? ip + '.' + fp : ip);
 }
 const b = s => `<b>${s}</b>`;
-// 원주율 (1/100 단위): 3.14 → 314
+// 원주율 (1/100 단위): 3.1 → 310
 const PIS = { 314: '3.14', 310: '3.1', 300: '3' };
 const piNote = p => `(원주율: ${b(PIS[p])})`;
 
@@ -134,16 +134,16 @@ function makeRaw(type) {
       const right = pick(PI_TRUE), opts = shuffle([right, ...shuffle(PI_FALSE.slice()).slice(0, 3)]);
       return { type, text: '원주율에 대한 설명으로 옳은 것을 고르세요.', figs: [], options: opts.map(o => `<span class="otext sm">${xml(o)}</span>`), answer: opts.indexOf(right), meta: { right } };
     }
-    const d = between(2, 30), C = d * 314;
+    const d = between(2, 30), C = d * 310;
     if (Math.random() < 0.5) return { type, text: `원주가 ${b(h2s(C) + ' cm')}, 지름이 ${b(d + ' cm')}인 원이 있어요. (원주) ÷ (지름)은 얼마일까요?`,
-      figs: [{ svg: circleSVG('d', `${d} cm`, `${h2s(C)} cm`), cap: '원주율 = 원주 ÷ 지름' }], answer100: 314, unit: '', meta: { d } };
+      figs: [{ svg: circleSVG('d', `${d} cm`, `${h2s(C)} cm`), cap: '원주율 = 원주 ÷ 지름' }], answer100: 310, unit: '', meta: { d } };
     if (d % 2) return makeRaw('pi');
     return { type, text: `반지름이 ${b(d / 2 + ' cm')}인 원의 원주는 ${b(h2s(C) + ' cm')}예요. 이 원의 원주율은 얼마일까요?`,
-      figs: [{ svg: circleSVG('r', `${d / 2} cm`, `${h2s(C)} cm`), cap: '지름은 반지름의 2배' }], answer100: 314, unit: '', meta: { d } };
+      figs: [{ svg: circleSVG('r', `${d / 2} cm`, `${h2s(C)} cm`), cap: '지름은 반지름의 2배' }], answer100: 310, unit: '', meta: { d } };
   }
   // ② 원주 구하기: 원주 = 지름 × 원주율
   if (type === 'circum') {
-    const P = pick([314, 314, 310, 300]), kind = pick(['d', 'd', 'r', 'word']);
+    const P = pick([310, 310, 300]), kind = pick(['d', 'd', 'r', 'word']);
     if (kind === 'word') {
       const d = between(3, 8) * 10;    // 굴렁쇠·바퀴 지름 30~80 cm
       const thing = pick(['굴렁쇠', '자전거 바퀴', '훌라후프']);
@@ -161,7 +161,7 @@ function makeRaw(type) {
   }
   // ③ 원주로 지름·반지름 구하기: 지름 = 원주 ÷ 원주율
   if (type === 'diameter') {
-    const P = pick([314, 314, 310, 300]), askR = Math.random() < 0.4;
+    const P = pick([310, 310, 300]), askR = Math.random() < 0.4;
     const d = askR ? between(1, 12) * 2 : between(2, 25), C = d * P;
     if (askR) return { type, text: `원주가 ${b(h2s(C) + ' cm')}인 원의 반지름은 몇 cm일까요? ${piNote(P)}`,
       figs: [{ svg: circleSVG('r', '?', `${h2s(C)} cm`), cap: '지름 = 원주 ÷ 원주율, 반지름 = 지름 ÷ 2' }], answer100: d / 2 * 100, unit: 'cm', meta: { d, P } };
@@ -176,7 +176,7 @@ function makeRaw(type) {
   }
   // ⑤ 원의 넓이 구하는 방법: 원을 잘라 붙이면 가로 = 원주의 1/2, 세로 = 반지름
   if (type === 'method') {
-    const P = pick([314, 314, 310, 300]), r = between(2, 10), ask = pick(['ga', 'ga', 'area']);
+    const P = pick([310, 310, 300]), r = between(2, 10), ask = pick(['ga', 'ga', 'area']);
     if (ask === 'ga') return { type, text: `반지름이 ${b(r + ' cm')}인 원을 잘게 잘라서 직사각형 모양으로 붙였어요. 이 직사각형의 가로는 몇 cm일까요? ${piNote(P)}`,
       figs: [{ svg: rectSVG(r, '가로 = 원주의 1/2 = ?'), cap: '가로는 원주의 반, 세로는 반지름' }], answer100: r * P, unit: 'cm', meta: { r, P } };
     return { type, text: `반지름이 ${b(r + ' cm')}인 원을 잘게 잘라서 직사각형 모양으로 붙였어요. 이 직사각형의 넓이는 몇 cm²일까요? ${piNote(P)}`,
@@ -184,7 +184,7 @@ function makeRaw(type) {
   }
   // ⑥ 원의 넓이 구하기: 반지름 × 반지름 × 원주율 (넓이로 반지름 구하기도 조금)
   if (type === 'area') {
-    const P = pick([314, 314, 310, 300]), kind = pick(['r', 'r', 'd', 'rev']);
+    const P = pick([310, 310, 300]), kind = pick(['r', 'r', 'd', 'rev']);
     if (kind === 'rev') {
       const r = between(2, 10);
       return { type, text: `넓이가 ${b(h2s(r * r * P) + ' cm²')}인 원의 반지름은 몇 cm일까요? ${piNote(P)}`,
@@ -200,7 +200,7 @@ function makeRaw(type) {
       figs: [{ svg: circleSVG('r', `${r} cm`, null), cap: '원의 넓이 = 반지름 × 반지름 × 원주율' }], answer100: r * r * P, unit: 'cm²', meta: { r, P } };
   }
   // ⑦ 여러 가지 원의 넓이 (색칠한 부분)
-  const P = pick([314, 314, 310, 300]), kind = pick(['semi', 'quarter', 'ring', 'square']);
+  const P = pick([310, 310, 300]), kind = pick(['semi', 'quarter', 'ring', 'square']);
   if (kind === 'semi') {                 // 반원: 지름 d → 반지름 r = d ÷ 2
     const r = between(2, 10), d = 2 * r;
     return { type: 'shapes', text: `지름이 ${b(d + ' cm')}인 반원이에요. 반원의 넓이는 몇 cm²일까요? ${piNote(P)}`,

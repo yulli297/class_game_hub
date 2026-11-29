@@ -168,7 +168,7 @@ function makeRaw(type) {
   }
   // ③ 원기둥의 전개도: 옆면 가로 = 밑면의 둘레(원주), 세로 = 높이
   if (type === 'cylNet') {
-    const P = pick([314, 314, 310, 300]), r = between(2, 10), h = between(3, 15), ga = 2 * r * P;
+    const P = pick([310, 310, 300]), r = between(2, 10), h = between(3, 15), ga = 2 * r * P;
     const ask = pick(['ga', 'ga', 'r', 'area', 'what']);
     if (ask === 'what') {
       const opts = shuffle(['밑면의 둘레', '밑면의 지름', '밑면의 반지름', '원기둥의 높이']);
