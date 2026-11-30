@@ -142,6 +142,7 @@ let CHOICE = [];
 const myToken = (() => { let t = store.get('cardToken'); if (!t) { t = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('cardToken', t); } return t; })();
 socket.on('catalog', d => { CARDS = d.cards; CONFIG = d.config; BASE = d.base; CHOICE = d.choice || []; if (!S) boot(); });
 socket.on('state', st => { S = st; render(); });
+socket.on('notice', msg => toast(msg, 4000));
 socket.on('kicked', msg => { S = null; store.del('cardNum'); toast(msg, 4000); local.screen = 'numbers'; render(); });
 socket.on('classClosed', msg => { S = null; store.del('cardClass'); store.del('cardNum'); toast(msg, 4000); local.screen = 'classes'; render(); });
 socket.on('classList', list => { if (!S && local.screen === 'classes') { local.list = list; drawClassList(); } });

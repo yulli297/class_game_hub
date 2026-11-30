@@ -496,6 +496,13 @@ io.on('connection', socket => {
     cls.spw = spw; cb({ ok: true }); teacherPush(cls);
   }));
   on('tForceMatch', T((cls, _, cb) => { tryMatch(cls, true); cb({ ok: true }); }));
+  // 컴퓨터 대결 빼기 (num이 있으면 그 학생만, 없으면 컴퓨터와 대결 중인 학생 모두)
+  on('tCancelBot', T((cls, { num }, cb) => {
+    const list = num ? [cls.students[num]].filter(Boolean) : Object.values(cls.students);
+    let n = 0; for (const stu of list) if (cancelBotBattle(cls, stu)) n++;
+    if (!n) return cb({ ok: false, msg: '컴퓨터와 대결 중인 학생이 없어요. (이미 대결이 끝났을 수 있어요)' });
+    cb({ ok: true, n }); teacherPush(cls); pushAll(cls); // 바로 다시 컴퓨터와 붙지 않도록 자동 매칭은 하지 않음
+  }));
 
   // ---------- 관리자 (모든 반 보기·닫기) ----------
   const adminErr = pw => {
@@ -522,6 +529,22 @@ io.on('connection', socket => {
   });
 });
 
+// 컴퓨터(연습 로봇)와의 대결만 취소: 기록은 남기지 않고 덱 그대로 대결 대기로 돌려보냄
+function isBotBattle(stu) {
+  const rec = stu.battleId && battles.get(stu.battleId);
+  return !!(rec && rec.battle.sides.some(s => s.isBot));
+}
+function cancelBotBattle(cls, stu) {
+  if (!isBotBattle(stu)) return false;
+  const rec = battles.get(stu.battleId);
+  clearTimeout(rec.timer); clearTimeout(rec.botTimer);
+  battles.delete(rec.id);
+  stu.battleId = null; stu.stage = 'queue';
+  const s = socketOf(stu); if (s) s.emit('notice', '선생님이 컴퓨터 대결을 멈췄어요. 다른 친구와 대결할 수 있게 기다려요!');
+  push(cls, stu);
+  return true;
+}
+
 function resetStudent(cls, stu) {
   if (stu.battleId && battles.has(stu.battleId)) endBattle(battles.get(stu.battleId), stu.num); // 대결 중이면 상대 승리
   const sid = stu.socketId, token = stu.token; Object.assign(stu, newStudent(stu.num)); stu.socketId = sid; stu.token = token;
@@ -533,9 +556,9 @@ const STAGE_LABEL = { lobby: '대기', problem: '문제 풀이', offer: '카드 
 function teacherState(cls) {
   return { code: cls.code, size: cls.size, mode: cls.mode, units: cls.units, spw: cls.spw, queue: queueInfo(cls), deckSize: CONFIG.DECK_SIZE,
     students: Object.values(cls.students).map(s => {
-      let hp = null;
-      if (s.battleId && battles.has(s.battleId)) { const b = battles.get(s.battleId).battle; const me = b.side('S' + s.num), op = b.other('S' + s.num); hp = `${me.hp} vs ${op.hp} (${op.name})`; }
-      return { num: s.num, online: !!s.socketId, stage: STAGE_LABEL[s.stage], cards: s.deck.length, round: s.round, wrong: s.wrongStreak, drought: s.drought, wins: s.wins, losses: s.losses, draws: s.draws, battle: hp };
+      let hp = null, bot = false;
+      if (s.battleId && battles.has(s.battleId)) { const b = battles.get(s.battleId).battle; const me = b.side('S' + s.num), op = b.other('S' + s.num); hp = `${me.hp} vs ${op.hp} (${op.name})`; bot = !!op.isBot; }
+      return { bot, num: s.num, online: !!s.socketId, stage: STAGE_LABEL[s.stage], cards: s.deck.length, round: s.round, wrong: s.wrongStreak, drought: s.drought, wins: s.wins, losses: s.losses, draws: s.draws, battle: hp };
     }), matches: cls.matches.slice(0, 50) };
 }
 const tTimers = new Map();
