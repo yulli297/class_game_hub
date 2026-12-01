@@ -26,6 +26,8 @@
   .catchmind h2{color:#5d4037}.catchmind .go{background:#e07a5f;color:#fff}
   .relay{background:linear-gradient(160deg,#fbf6ea,#e8dcc2);border:2px solid #3f5a7a;color:#2b3442}
   .relay h2{color:#3f5a7a}.relay .go{background:#3f5a7a;color:#fff}
+  .auction{background:linear-gradient(160deg,#fdf3d3,#f6dfa6);border:2px solid #f07b0e;color:#3a2a10}
+  .auction h2{color:#e8700a}.auction .go{background:#f07b0e;color:#fff}
   .teacher{position:fixed;left:2vw;bottom:3vh;color:#cfc6b6;font-size:clamp(13px,2.2vh,17px);background:rgba(0,0,0,.35);border:1px dashed rgba(255,255,255,.35);
     border-radius:8px;padding:1vh 1.4vw;text-decoration:none;cursor:pointer}
   .tmenu{position:fixed;left:2vw;bottom:9vh;display:none;flex-direction:column;gap:8px;background:#2a2533;border:1px solid #555;border-radius:10px;padding:10px}
@@ -56,9 +58,14 @@
       <p class="desc">앞 친구의 문장만 보고 한 문장씩 이어 써요.<br>특수 단어를 몰래 넣어 볼까요?</p>
       <span class="go">입장하기</span>
     </a>
+    <a class="game auction" href="auction/">
+      <h2>지구 사수! 실천 비밀 경매</h2>
+      <p class="desc">모둠 100포인트로 16가지 환경 실천에<br>몰래 입찰! 최고가 모둠이 가져가요</p>
+      <span class="go">입장하기</span>
+    </a>
   </div>
   <a class="teacher" id="tbtn">교사모드</a>
-  <div class="tmenu" id="tmenu"><a href="card/teacher">수학 카드 대전 · 교사 화면</a><a href="chosung/teacher">초성 퀴즈 · 교사 화면</a><a href="catchmind/teacher">캐치마인드 · 교사 화면</a><a href="relay/teacher">릴레이 이야기 짓기 · 교사 화면</a></div>
+  <div class="tmenu" id="tmenu"><a href="card/teacher">수학 카드 대전 · 교사 화면</a><a href="chosung/teacher">초성 퀴즈 · 교사 화면</a><a href="catchmind/teacher">캐치마인드 · 교사 화면</a><a href="relay/teacher">릴레이 이야기 짓기 · 교사 화면</a><a href="auction/teacher">비밀 경매 · 교사 화면</a></div>
   <script>document.getElementById('tbtn').onclick = () => document.getElementById('tmenu').classList.toggle('on');</script>
 </body>
 </html>

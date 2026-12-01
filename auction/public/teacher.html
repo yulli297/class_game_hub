@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지구 사수! 비밀 경매 - 교사용</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<script src="/socket.io/socket.io.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: "Gowun Dodum", sans-serif; color: #222; background: #fdf3d3; }
+  button { font-family: "Jua"; cursor: pointer; border: none; }
+  .view { display: none; }
+  .view.on { display: block; }
+  .btn {
+    font-family: "Jua"; font-size: 20px; padding: 10px 20px; border-radius: 12px; background: #f07b0e; color: #fff;
+    border: 3px solid #333; box-shadow: 3px 3px 0 #333;
+  }
+  .btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #333; }
+  .btn.gray { background: #eee; color: #333; }
+  .btn.blue { background: #2e86de; }
+  .btn.red { background: #e74c3c; }
+  .btn.green { background: #27ae60; }
+
+  /* ================= 시작 화면 ================= */
+  #home { min-height: 100%; padding: 40px 20px; }
+  #home .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  .logo { display: flex; align-items: center; gap: 16px; }
+  .logo .earth { width: 100px; height: 100px; }
+  .logo h1 { font-family: "Jua"; font-size: 40px; color: #f07b0e; }
+  .logo small { display: block; font-size: 18px; color: #555; font-family: "Gowun Dodum"; }
+  .card { background: #fff; border: 4px solid #333; border-radius: 18px; padding: 22px 26px; box-shadow: 6px 6px 0 rgba(0,0,0,.12); }
+  .card h2 { font-family: "Jua"; font-size: 24px; margin-bottom: 12px; }
+  .field { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 18px; }
+  .field label { width: 130px; font-family: "Jua"; }
+  .field input, .field select { font-family: "Jua"; font-size: 22px; padding: 8px 14px; border: 3px solid #333; border-radius: 10px; }
+  .field input { flex: 1; }
+  .hint { font-size: 15px; color: #666; line-height: 1.6; }
+  .openBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .openBtns button { font-size: 24px; padding: 22px 10px; line-height: 1.4; }
+  .openBtns small { display: block; font-size: 15px; opacity: .85; }
+  .url { font-family: monospace; background: #f4f4f4; padding: 8px 12px; border-radius: 8px; word-break: break-all; font-size: 15px; }
+  .homeMsg { color: #1e8449; font-family: "Jua"; font-size: 18px; min-height: 24px; }
+
+  /* ================= 발표 화면 ================= */
+  #present { position: fixed; inset: 0; background: #2b2b2b; overflow: hidden; }
+  #stage {
+    position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform-origin: center center;
+    background: #fdf3d3; overflow: hidden; user-select: none;
+  }
+  .deco { position: absolute; inset: 0; pointer-events: none; }
+  .slide { position: absolute; inset: 0; display: none; }
+  .slide.on { display: block; animation: fadeIn .4s; }
+  @keyframes fadeIn { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
+
+  /* 제목 슬라이드 */
+  .s-title { flex-direction: column; align-items: center; justify-content: center; }
+  .s-title.on { display: flex; }
+  .s-title .earth { width: 300px; height: 300px; animation: bob 3s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-14px) rotate(-4deg); } }
+  .s-title h1 { font-family: "Jua"; font-size: 104px; color: #f07b0e; text-shadow: 5px 5px 0 #fff, 8px 8px 0 rgba(0,0,0,.08); margin-top: 10px; }
+  .s-title .sub { font-family: "Jua"; font-size: 36px; color: #444; margin-top: 10px; }
+  .s-title .chips { display: flex; gap: 18px; margin-top: 34px; }
+  .s-title .chip { font-family: "Jua"; font-size: 30px; background: #fff; border: 4px solid #333; border-radius: 40px; padding: 12px 30px; }
+  .s-title .go { margin-top: 44px; font-size: 38px; padding: 16px 50px; border-radius: 50px; }
+
+  /* 보드 슬라이드 */
+  .boardFrame {
+    position: absolute; left: 70px; right: 70px; top: 44px; bottom: 90px;
+    background: #fff; border: 6px solid #333; border-radius: 6px; box-shadow: 8px 8px 0 rgba(0,0,0,.12);
+  }
+  .bHead { position: absolute; left: -40px; top: -40px; right: 30px; height: 150px; display: flex; align-items: center; }
+  .bHead .earth { width: 170px; height: 170px; flex: none; }
+  .bHead h2 { font-family: "Jua"; font-size: 76px; color: #f07b0e; margin-left: 30px; text-shadow: 4px 4px 0 #fff; }
+  .bHead .warn { margin-left: auto; font-family: "Jua"; font-size: 24px; background: #ffe08a; border: 3px solid #333; border-radius: 30px; padding: 6px 18px; }
+  .grid {
+    position: absolute; left: 40px; right: 40px; top: 130px; bottom: 34px;
+    display: grid; grid-template-columns: 150px repeat(4, 1fr); grid-template-rows: repeat(4, 1fr);
+    border: 4px solid #aaa;
+  }
+  .g-cat {
+    background: #d98a8a; font-family: "Jua"; font-size: 30px; display: flex; align-items: center; justify-content: center;
+    text-align: center; white-space: pre-line; line-height: 1.25; border: 2px solid #aaa;
+  }
+  .g-cell {
+    position: relative; border: 2px solid #aaa; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background .2s, transform .15s; overflow: hidden;
+  }
+  .g-cell:hover { background: #fff8e0; }
+  .g-cell .no {
+    position: absolute; left: 10px; top: 8px; width: 54px; height: 54px; border-radius: 50%; background: #111; color: #fff;
+    font-family: "Jua"; font-size: 32px; display: flex; align-items: center; justify-content: center;
+  }
+  .g-cell .txt { font-family: "Jua"; font-size: 34px; text-align: center; line-height: 1.22; white-space: pre-line; padding-left: 36px; }
+  .g-cell .stamp {
+    position: absolute; left: 50%; top: 50%; font-family: "Jua"; font-size: 46px; color: #fff; white-space: nowrap;
+    padding: 6px 26px; border-radius: 40px; border: 4px solid #333; transform: translate(-50%,-50%) rotate(-6deg);
+    box-shadow: 4px 4px 0 rgba(0,0,0,.2);
+    animation: stampIn .45s cubic-bezier(.3,1.6,.5,1);
+  }
+  .g-cell .stamp.none { background: #999; }
+  @keyframes stampIn { from { transform: translate(-50%,-50%) scale(2.4) rotate(-20deg); opacity: 0; } to { transform: translate(-50%,-50%) rotate(-6deg); opacity: 1; } }
+  .g-cell.done .txt { opacity: .3; }
+
+  /* 결과 공개 덮개 */
+  #reveal {
+    position: absolute; inset: 0; background: rgba(20,20,30,.82); display: none; align-items: center; justify-content: center; z-index: 20;
+  }
+  #reveal.on { display: flex; }
+  .rv-card {
+    width: 1100px; background: #fff; border: 8px solid #333; border-radius: 40px; padding: 50px 60px 56px; text-align: center;
+    position: relative; animation: pop .45s cubic-bezier(.3,1.5,.5,1);
+  }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  .rv-no {
+    width: 110px; height: 110px; border-radius: 50%; background: #111; color: #fff; font-family: "Jua"; font-size: 64px;
+    display: flex; align-items: center; justify-content: center; position: absolute; left: -30px; top: -30px; border: 6px solid #fff;
+  }
+  .rv-cat { font-family: "Jua"; font-size: 30px; color: #b55; }
+  .rv-txt { font-family: "Jua"; font-size: 72px; line-height: 1.2; margin: 8px 0 26px; }
+  .rv-q { font-family: "Jua"; font-size: 40px; color: #777; }
+  .rv-slot {
+    margin: 22px auto 0; width: 620px; height: 170px; border-radius: 30px; border: 6px solid #333;
+    display: flex; align-items: center; justify-content: center; font-family: "Jua"; font-size: 110px; color: #fff;
+    background: #555; transition: background .1s;
+  }
+  .rv-slot.final { animation: winPulse 1s ease-in-out infinite; }
+  @keyframes winPulse { 50% { transform: scale(1.06); } }
+  .rv-close { position: absolute; right: 24px; top: 18px; font-size: 22px; background: #eee; border-radius: 20px; padding: 6px 16px; color: #333; }
+
+  /* 요약 슬라이드 */
+  .s-sum h2 { font-family: "Jua"; font-size: 72px; color: #f07b0e; text-align: center; margin-top: 50px; text-shadow: 4px 4px 0 #fff; }
+  .sumGrid { position: absolute; left: 80px; right: 80px; top: 170px; bottom: 100px; display: grid; gap: 24px; }
+  .sumCard { background: #fff; border: 5px solid #333; border-radius: 26px; padding: 18px 22px; overflow: hidden; }
+  .sumCard h3 { font-family: "Jua"; font-size: 40px; color: #fff; display: inline-block; padding: 4px 24px; border-radius: 30px; border: 3px solid #333; }
+  .sumCard ul { list-style: none; margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .sumCard li { font-family: "Jua"; font-size: 24px; background: #f5f5f5; border-radius: 14px; padding: 6px 14px; border: 2px solid #ddd; }
+  .sumCard .empty { font-size: 22px; color: #999; margin-top: 14px; }
+  .sumNote { position: absolute; bottom: 52px; width: 100%; text-align: center; font-family: "Jua"; font-size: 26px; color: #666; }
+
+  /* 발표 화면 조작 버튼 */
+  .nav { position: fixed; right: 14px; bottom: 12px; display: flex; gap: 8px; z-index: 30; opacity: .25; transition: opacity .2s; }
+  .nav:hover { opacity: 1; }
+  .nav button { font-size: 18px; background: #fff; color: #333; padding: 8px 14px; border-radius: 10px; border: 2px solid #333; }
+  .pageNo { position: fixed; left: 14px; bottom: 14px; color: #aaa; font: 14px sans-serif; z-index: 30; }
+  canvas#confetti { position: absolute; inset: 0; pointer-events: none; z-index: 25; }
+
+  /* ================= 입찰 현황 ================= */
+  #status { min-height: 100%; padding: 16px 20px 30px; background: #f3f1ea; }
+  .stTop { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: #fff; border: 3px solid #333; border-radius: 14px; padding: 12px 18px; }
+  .stTop h1 { font-family: "Jua"; font-size: 28px; }
+  .stTop .room { font-family: "Jua"; font-size: 20px; background: #333; color: #fff; padding: 4px 14px; border-radius: 20px; }
+  .stState { font-family: "Jua"; font-size: 20px; padding: 6px 16px; border-radius: 20px; }
+  .stState.open { background: #d4f5dc; color: #1e8449; }
+  .stState.closed { background: #fde2e1; color: #c0392b; }
+  .sp { flex: 1; }
+  .subs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; align-items: center; }
+  .subs .lbl { font-family: "Jua"; font-size: 20px; margin-right: 4px; }
+  .sub { font-family: "Jua"; font-size: 18px; padding: 6px 14px; border-radius: 20px; border: 3px solid #333; background: #fff; color: #aaa; }
+  .sub.ok { color: #fff; }
+  table.st { width: 100%; border-collapse: collapse; background: #fff; border: 3px solid #333; }
+  table.st th, table.st td { border: 1px solid #ccc; padding: 7px 8px; text-align: center; font-size: 17px; }
+  table.st th { background: #333; color: #fff; font-family: "Jua"; font-weight: normal; font-size: 18px; }
+  table.st td.item { text-align: left; font-family: "Jua"; white-space: nowrap; }
+  table.st td.cat { background: #f6dcdc; font-family: "Jua"; font-size: 15px; white-space: pre-line; }
+  table.st td.amt { font-family: "Jua"; font-size: 22px; }
+  table.st td.zero { color: #ccc; font-size: 16px; }
+  table.st td.win { position: relative; color: #fff; }
+  table.st td.tie { background: #fff0c2; text-decoration: line-through; color: #b07a00; }
+  table.st td.res { font-family: "Jua"; font-size: 18px; white-space: nowrap; }
+  table.st td.res small { display: block; font-size: 13px; color: #b07a00; font-family: "Gowun Dodum"; }
+  table.st tr.foot td { background: #fafafa; font-family: "Jua"; }
+  table.st tr.foot td.over { color: #e74c3c; }
+  .mini { font-size: 14px; padding: 4px 10px; border-radius: 8px; background: #eee; border: 2px solid #999; color: #333; }
+  .legend { margin-top: 10px; font-size: 15px; color: #555; line-height: 1.7; }
+  body.hideBids table.st td.amt, body.hideBids table.st tr.foot td.used { filter: blur(9px); }
+</style>
+</head>
+<body>
+
+<!-- ======================= 시작 화면 ======================= -->
+<section id="home" class="view">
+  <div class="wrap">
+    <div class="logo"><div class="earth" id="earthHome"></div>
+      <h1>지구 사수! 4X4 실천 비밀 경매<small>교사용 관리 화면</small></h1></div>
+
+    <div class="card">
+      <h2>① 경매방 만들기 / 불러오기</h2>
+      <div class="field"><label>교사 비밀번호</label><input id="hPin" type="password" placeholder="다른 게임과 같은 교사 비밀번호" maxlength="30"></div>
+      <div class="field"><label>방 코드</label><input id="hRoom" placeholder="예: 6-3, 6학년3반" maxlength="30"></div>
+      <div class="field"><label>모둠 수</label><span style="font-family:Jua;font-size:22px">6모둠</span>
+        <button class="btn" id="hSave" style="margin-left:auto">방 열기 / 설정 저장</button></div>
+      <div class="homeMsg" id="hMsg"></div>
+      <div class="hint">· 학생들은 같은 방 코드를 입력해서 들어옵니다. 반마다 다른 코드를 쓰면 여러 반이 함께 써도 섞이지 않아요.<br>
+        · 학생 접속 주소: <span class="url" id="stuUrl"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>② 화면 열기</h2>
+      <div class="openBtns">
+        <button class="btn blue" id="openPresent">📺 발표 화면<small>큰 화면(TV)에 띄우기 · 입찰가 비공개</small></button>
+        <button class="btn green" id="openStatus">📋 입찰 현황<small>교사 확인용 · 마감/초기화</small></button>
+      </div>
+      <div class="hint" style="margin-top:12px">· 두 화면은 각각 새 창으로 열립니다. 발표 화면 창을 TV 쪽 모니터로 옮긴 뒤 F 키(또는 ⛶ 버튼)로 전체 화면을 켜세요.<br>
+        · 입찰 현황 창은 교사 모니터에만 두세요. 혹시 몰라 '입찰가 가리기' 버튼도 있어요.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 발표 화면 ======================= -->
+<section id="present" class="view">
+  <div id="stage">
+    <svg class="deco" viewBox="0 0 1600 900" preserveAspectRatio="none">
+      <ellipse cx="40" cy="900" rx="260" ry="170" fill="#7cc04b" stroke="#333" stroke-width="5"/>
+      <ellipse cx="1560" cy="880" rx="240" ry="190" fill="#7cc04b" stroke="#333" stroke-width="5"/>
+      <path d="M0 860 Q 100 830 200 860 T 400 860 T 600 860 T 800 860 T 1000 860 T 1200 860 T 1400 860 T 1600 860 V900 H0 Z" fill="#59b7e8" stroke="#2c7fb8" stroke-width="4"/>
+    </svg>
+
+    <!-- 1. 제목 -->
+    <div class="slide s-title" data-s="0">
+      <div class="earth" id="earthTitle"></div>
+      <h1>지구 사수! 4X4 실천 비밀 경매</h1>
+      <div class="sub">어느 모둠이 어떤 실천을 가져갔을까?</div>
+      <div class="chips">
+        <div class="chip">💰 모둠별 100포인트</div>
+        <div class="chip">🏆 최고가 낙찰</div>
+        <div class="chip">🤝 동점이면 차순위</div>
+        <div class="chip">🤫 금액은 비밀</div>
+      </div>
+      <button class="btn go" onclick="go(1)">결과 공개 시작 ▶</button>
+    </div>
+
+    <!-- 2. 보드 -->
+    <div class="slide" data-s="1">
+      <div class="boardFrame">
+        <div class="bHead">
+          <div class="earth" id="earthBoard"></div>
+          <h2>지구 사수! 4X4 실천 비밀 경매</h2>
+          <div class="warn" id="openWarn" style="display:none">⚠ 아직 입찰 진행 중</div>
+        </div>
+        <div class="grid" id="pGrid"></div>
+      </div>
+    </div>
+
+    <!-- 3. 요약 -->
+    <div class="slide s-sum" data-s="2">
+      <h2>🌍 우리 반 지구 사수 실천 지도</h2>
+      <div class="sumGrid" id="sumGrid"></div>
+      <div class="sumNote" id="sumNote"></div>
+    </div>
+
+    <div id="reveal">
+      <div class="rv-card">
+        <button class="rv-close" onclick="closeReveal()">닫기 ✕</button>
+        <div class="rv-no" id="rvNo"></div>
+        <div class="rv-cat" id="rvCat"></div>
+        <div class="rv-txt" id="rvTxt"></div>
+        <div class="rv-q" id="rvQ">낙찰 모둠은…?</div>
+        <div class="rv-slot" id="rvSlot">?</div>
+      </div>
+    </div>
+    <canvas id="confetti" width="1600" height="900"></canvas>
+  </div>
+
+  <div class="pageNo" id="pageNo"></div>
+  <div class="nav">
+    <button onclick="go(cur-1)">◀</button>
+    <button onclick="go(cur+1)">▶</button>
+    <button onclick="loadResults(true)" title="결과 다시 불러오기">⟳ 새로고침</button>
+    <button onclick="resetReveal()" title="공개 기록 지우기">↺ 공개 초기화</button>
+    <button onclick="toggleFull()">⛶ 전체화면</button>
+  </div>
+</section>
+
+<!-- ======================= 입찰 현황 ======================= -->
+<section id="status" class="view">
+  <div class="stTop">
+    <h1>📋 입찰 현황</h1>
+    <span class="room" id="sRoom"></span>
+    <span class="stState open" id="sState">입찰 진행 중</span>
+    <span class="stState" id="sConn" style="background:#eee;color:#666">연결 중…</span>
+    <div class="sp"></div>
+    <button class="btn gray" id="sHide">🙈 입찰가 가리기</button>
+    <button class="btn red" id="sToggle">입찰 마감하기</button>
+  </div>
+
+  <div class="subs" id="sSubs"></div>
+  <table class="st" id="sTable"></table>
+
+  <div class="legend">
+    👑 색칠된 칸 = 현재 기준 낙찰 · <span style="background:#fff0c2;color:#b07a00;text-decoration:line-through;padding:0 4px">노란 줄</span> = 최고가 동점이라 밀려난 입찰 · 0은 입찰 안 함<br>
+    · 학생 화면에는 금액과 낙찰 여부가 전혀 표시되지 않습니다. 마감 후 발표 화면에서 항목을 눌러 하나씩 공개하세요.<br>
+    · 입찰 데이터는 서버 메모리에 있어서 서버가 재시작되면 사라집니다. 마감 후 '백업 저장'을 한 번 눌러 두면 안심이에요.
+  </div>
+  <div style="margin-top:14px; display:flex; gap:10px">
+    <button class="btn blue" id="sOpenPresent">📺 발표 화면 열기</button>
+    <button class="btn gray" id="sClearAll">전체 입찰 지우기</button>
+    <div style="flex:1"></div>
+    <button class="btn gray" id="sBackup">💾 백업 저장</button>
+    <button class="btn gray" id="sRestore">📂 백업 불러오기</button>
+    <input type="file" id="sFile" accept=".json,application/json" style="display:none">
+  </div>
+</section>
+
+<script>
+/* ---------- 공용 도구 ---------- */
+const TEAM_COLORS = ["#e74c3c", "#f39c12", "#27ae60", "#2e86de", "#8e44ad", "#e84393"];
+const EARTH_SVG = `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><circle cx="60" cy="60" r="54" fill="#4aa8e8" stroke="#1d3557" stroke-width="4"/><path d="M22 42c8-14 22-20 30-16 6 3 2 10 8 14 7 5 4 14-4 16-9 2-10 10-18 10-9 0-18-10-16-24z" fill="#5cc96b" stroke="#1d3557" stroke-width="3"/><path d="M78 20c10 2 20 10 24 20-6 2-10-2-14 2-5 4-12 0-14-6-2-7-2-14 4-16z" fill="#5cc96b" stroke="#1d3557" stroke-width="3"/><path d="M74 84c6-6 16-6 22-2 2 8-6 18-16 20-8 2-12-10-6-18z" fill="#5cc96b" stroke="#1d3557" stroke-width="3"/><circle cx="46" cy="60" r="5" fill="#1d3557"/><circle cx="74" cy="60" r="5" fill="#1d3557"/><circle cx="47.5" cy="58" r="1.6" fill="#fff"/><circle cx="75.5" cy="58" r="1.6" fill="#fff"/><ellipse cx="38" cy="72" rx="6" ry="3.5" fill="#ff8fa3" opacity=".8"/><ellipse cx="82" cy="72" rx="6" ry="3.5" fill="#ff8fa3" opacity=".8"/><path d="M52 72q8 8 16 0" fill="none" stroke="#1d3557" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const br = s => esc(s).replace(/\n/g, "<br>");
+const oneLine = s => s.replace(/\n/g, " ");
+const teamName = n => n + "모둠";
+const teamColor = n => TEAM_COLORS[(n - 1) % TEAM_COLORS.length];
+const $ = id => document.getElementById(id);
+const P = new URLSearchParams(location.search);
+const view = P.get("view");
+const ROOM = (P.get("room") || "").trim();
+
+["earthHome", "earthTitle", "earthBoard"].forEach(id => $(id).innerHTML = EARTH_SVG);
+
+const socket = io("/auction");
+let INFO = null;
+const getPin = () => localStorage.getItem("sa_pin") || "";
+
+/* 교사 인증 → 성공하면 done() 실행. 재연결 때도 다시 인증 */
+let afterAuth = null;
+function auth(pin, cb) {
+  socket.timeout(8000).emit("tch:auth", { pin }, (err, res) => {
+    if (err) return cb(false, "서버 연결이 느려요. 잠시 후 다시 시도하세요. (Render가 깨어나는 중일 수 있어요)");
+    if (!res.ok) return cb(false, res.msg || "교사 비밀번호가 틀렸어요.");
+    INFO = res.info;
+    cb(true);
+  });
+}
+socket.on("connect", () => {
+  if (!afterAuth) return;
+  auth(getPin(), ok => { if (ok) afterAuth(); else goHome(); });
+});
+function goHome() { location.href = location.pathname; }
+
+function openView(v, room) {
+  window.open(location.pathname + "?view=" + v + "&room=" + encodeURIComponent(room), "sa_" + v + "_" + room);
+}
+
+/* ============================================================
+   시작 화면
+   ============================================================ */
+function initHome() {
+  $("home").classList.add("on");
+  $("hPin").value = getPin();
+  $("hRoom").value = localStorage.getItem("sa_t_room") || "";
+  $("hSave").textContent = "방 열기";
+  $("stuUrl").textContent = new URL("./", location.href).href;
+
+  function prepare(next) {
+    const pin = $("hPin").value.trim();
+    const r = $("hRoom").value.trim();
+    if (!pin) { $("hMsg").textContent = "교사 비밀번호를 입력하세요."; return; }
+    if (!r) { $("hMsg").textContent = "방 코드를 입력하세요."; return; }
+    $("hMsg").textContent = "서버 확인 중…";
+    auth(pin, (ok, msg) => {
+      if (!ok) { $("hMsg").textContent = msg; return; }
+      localStorage.setItem("sa_pin", pin);
+      socket.emit("tch:create", { room: r }, res => {
+        if (!res.ok) { $("hMsg").textContent = res.msg; return; }
+        localStorage.setItem("sa_t_room", r);
+        $("hMsg").textContent = (res.existed ? "기존 경매방에 연결했어요. " : "새 경매방을 열었어요. ") +
+          "학생들은 코드 [" + res.room + "] 로 들어오면 됩니다.";
+        if (next) next(res.room);
+      });
+    });
+  }
+  $("hSave").onclick = () => prepare();
+  $("openPresent").onclick = () => prepare(r => openView("present", r));
+  $("openStatus").onclick = () => prepare(r => openView("status", r));
+}
+
+/* ============================================================
+   발표 화면 (서버는 공개한 항목의 낙찰 모둠만 보내 줌 · 금액은 오지 않음)
+   ============================================================ */
+let cur = 0, revealed = {}, slotTimer = null, busy = false, presentOpen = false;
+const SLIDES = 3;
+
+function fitStage() {
+  const s = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+  $("stage").style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+function go(n) {
+  if ($("reveal").classList.contains("on")) return;
+  cur = Math.max(0, Math.min(SLIDES - 1, n));
+  document.querySelectorAll(".slide").forEach(s => s.classList.toggle("on", +s.dataset.s === cur));
+  $("pageNo").textContent = (cur + 1) + " / " + SLIDES;
+  if (cur === 2) drawSummary();
+}
+function toggleFull() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  else document.exitFullscreen();
+}
+function applyPresent(d) {
+  revealed = d.revealed || {};
+  presentOpen = !!d.open;
+  $("openWarn").style.display = presentOpen ? "" : "none";
+  if (!$("reveal").classList.contains("on")) drawGrid();
+  if (cur === 2) drawSummary();
+}
+function loadResults(manual) {
+  socket.emit("tch:watchPresent", { room: ROOM }, res => {
+    if (res && res.ok) { applyPresent(res.data); if (manual) flash("최신 상태로 불러왔어요"); }
+  });
+}
+socket.on("present", d => { if (view === "present") applyPresent(d); });
+
+function drawGrid() {
+  if (!INFO) return;
+  const g = $("pGrid");
+  g.innerHTML = "";
+  for (let r = 0; r < 4; r++) {
+    const c = document.createElement("div");
+    c.className = "g-cat"; c.textContent = INFO.categories[r];
+    g.appendChild(c);
+    for (let k = 0; k < 4; k++) {
+      const i = r * 4 + k;
+      const cell = document.createElement("div");
+      cell.className = "g-cell";
+      cell.innerHTML = `<div class="no">${i + 1}</div><div class="txt">${br(INFO.items[i])}</div>`;
+      if (i in revealed) {
+        cell.classList.add("done");
+        cell.appendChild(makeStamp(revealed[i]));
+      }
+      cell.onclick = () => openReveal(i);
+      g.appendChild(cell);
+    }
+  }
+}
+function makeStamp(w) {
+  const s = document.createElement("div");
+  s.className = "stamp" + (w ? "" : " none");
+  s.textContent = w ? teamName(w) : "유찰";
+  if (w) s.style.background = teamColor(w);
+  return s;
+}
+
+function openReveal(i) {
+  if (busy) return;
+  const already = i in revealed;
+  if (!already && presentOpen && !confirm("아직 입찰이 진행 중이에요. 그래도 공개할까요?")) return;
+  busy = true;
+  socket.timeout(8000).emit("tch:reveal", { room: ROOM, idx: i }, (err, res) => {
+    busy = false;
+    if (err || !res.ok) { flash("서버 응답이 없어요. 다시 눌러 주세요."); return; }
+    revealed[i] = res.winner;
+    showReveal(i, res.winner, already);
+  });
+}
+function showReveal(i, winner, already) {
+  $("rvNo").textContent = i + 1;
+  $("rvCat").textContent = oneLine(INFO.categories[Math.floor(i / 4)]);
+  $("rvTxt").innerHTML = br(INFO.items[i]);
+  const slot = $("rvSlot");
+  slot.classList.remove("final");
+  $("reveal").classList.add("on");
+
+  const finish = () => {
+    clearTimeout(slotTimer); slotTimer = null;
+    if (winner) {
+      slot.textContent = teamName(winner);
+      slot.style.background = teamColor(winner);
+      $("rvQ").textContent = "🎉 낙찰! 🎉";
+      if (!already) confetti(teamColor(winner));
+    } else {
+      slot.textContent = "유찰";
+      slot.style.background = "#888";
+      $("rvQ").textContent = "이번 실천은 아무 모둠도 가져가지 못했어요";
+    }
+    slot.classList.add("final");
+  };
+  if (already) { finish(); return; }
+
+  // 두구두구 슬롯 연출 (점점 느려짐)
+  $("rvQ").textContent = "두구두구… 낙찰 모둠은?";
+  let n = 0, t = 0;
+  const spin = () => {
+    n = n % INFO.teams + 1;
+    slot.textContent = teamName(n);
+    slot.style.background = teamColor(n);
+    t++;
+    if (t >= 26) { finish(); return; }
+    slotTimer = setTimeout(spin, 50 + t * t * 0.35);
+  };
+  slotTimer = setTimeout(spin, 300);
+}
+function closeReveal() {
+  if (slotTimer) return;   // 연출 중에는 닫히지 않음
+  if (!$("reveal").classList.contains("on")) return;
+  $("reveal").classList.remove("on");
+  drawGrid();
+}
+
+function drawSummary() {
+  if (!INFO) return;
+  const g = $("sumGrid");
+  g.style.gridTemplateColumns = "repeat(3, 1fr)";
+  g.innerHTML = "";
+  const won = {};
+  let hidden = 0, fail = 0;
+  for (let i = 0; i < INFO.items.length; i++) {
+    if (!(i in revealed)) { hidden++; continue; }
+    const w = revealed[i];
+    if (w) (won[w] = won[w] || []).push(i); else fail++;
+  }
+  for (let t = 1; t <= INFO.teams; t++) {
+    const list = won[t] || [];
+    const card = document.createElement("div");
+    card.className = "sumCard";
+    card.innerHTML = `<h3 style="background:${teamColor(t)}">${teamName(t)} · ${list.length}개</h3>` +
+      (list.length ? "<ul>" + list.map(i => `<li>${i + 1}. ${esc(oneLine(INFO.items[i]))}</li>`).join("") + "</ul>"
+                   : `<div class="empty">아직 가져간 실천이 없어요</div>`);
+    g.appendChild(card);
+  }
+  $("sumNote").textContent = (hidden ? `아직 공개하지 않은 항목 ${hidden}개` : "16개 항목 모두 공개 완료!") + (fail ? ` · 유찰 ${fail}개` : "");
+}
+
+function resetReveal() {
+  if (!confirm("공개 기록을 지우고 처음부터 다시 공개할까요?\n(학생 입찰 내용은 지워지지 않아요)")) return;
+  socket.emit("tch:resetReveal", { room: ROOM }, () => {});
+}
+
+function flash(t) {
+  const d = document.createElement("div");
+  d.textContent = t;
+  d.style.cssText = "position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#333;color:#fff;font:18px Jua,sans-serif;padding:8px 20px;border-radius:20px;z-index:99";
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 1600);
+}
+
+/* 꽃가루 */
+function confetti(main) {
+  const cv = $("confetti"), ctx = cv.getContext("2d");
+  const colors = [main, "#ffd166", "#06d6a0", "#ef476f", "#118ab2", "#fff"];
+  const ps = Array.from({ length: 180 }, () => ({
+    x: 800 + (Math.random() - .5) * 300, y: 520,
+    vx: (Math.random() - .5) * 26, vy: -Math.random() * 26 - 8,
+    r: Math.random() * 10 + 6, c: colors[Math.floor(Math.random() * colors.length)],
+    a: Math.random() * 6, va: (Math.random() - .5) * .4
+  }));
+  let f = 0;
+  (function tick() {
+    ctx.clearRect(0, 0, 1600, 900);
+    ps.forEach(p => {
+      p.vy += .6; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); ctx.restore();
+    });
+    if (++f < 150) requestAnimationFrame(tick); else ctx.clearRect(0, 0, 1600, 900);
+  })();
+}
+
+function initPresent() {
+  $("present").classList.add("on");
+  document.title = "발표 화면 - " + ROOM;
+  fitStage();
+  window.addEventListener("resize", fitStage);
+  window.addEventListener("keydown", e => {
+    if (e.key === "Escape") { closeReveal(); return; }
+    if ($("reveal").classList.contains("on")) { if (e.key === "Enter" || e.key === " ") closeReveal(); return; }
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") go(cur + 1);
+    if (e.key === "ArrowLeft" || e.key === "PageUp") go(cur - 1);
+    if (e.key === "f" || e.key === "F") toggleFull();
+  });
+  $("reveal").addEventListener("click", e => { if (e.target.id === "reveal") closeReveal(); });
+  go(0);
+  afterAuth = () => loadResults(false);
+  if (socket.connected) auth(getPin(), ok => ok ? afterAuth() : goHome());
+}
+
+/* ============================================================
+   입찰 현황 (교사 확인용, 실시간)
+   ============================================================ */
+let S = null;
+
+function initStatus() {
+  $("status").classList.add("on");
+  document.title = "입찰 현황 - " + ROOM;
+  $("sRoom").textContent = "방 코드: " + ROOM;
+  afterAuth = () => socket.emit("tch:watchStatus", { room: ROOM }, res => { if (res.ok) { S = res.data; drawStatus(); } });
+  if (socket.connected) auth(getPin(), ok => ok ? afterAuth() : goHome());
+  socket.on("status", d => { S = d; drawStatus(); });
+  socket.on("connect", () => { $("sConn").textContent = "서버 연결됨"; $("sConn").style.color = "#1e8449"; });
+  socket.on("disconnect", () => { $("sConn").textContent = "연결 끊김 · 재연결 중"; $("sConn").style.color = "#c0392b"; });
+  if (socket.connected) { $("sConn").textContent = "서버 연결됨"; $("sConn").style.color = "#1e8449"; }
+
+  $("sToggle").onclick = () => {
+    if (!S) return;
+    const willOpen = !S.open;
+    if (!willOpen && !confirm("입찰을 마감할까요? 학생 화면의 입력이 잠깁니다.")) return;
+    socket.emit("tch:setOpen", { room: ROOM, open: willOpen }, () => {});
+  };
+  $("sHide").onclick = () => {
+    document.body.classList.toggle("hideBids");
+    $("sHide").textContent = document.body.classList.contains("hideBids") ? "👀 입찰가 보이기" : "🙈 입찰가 가리기";
+  };
+  $("sOpenPresent").onclick = () => openView("present", ROOM);
+  $("sClearAll").onclick = () => {
+    if (!confirm("모든 모둠의 입찰과 공개 기록을 지울까요? 되돌릴 수 없어요.")) return;
+    socket.emit("tch:clearAll", { room: ROOM }, () => {});
+  };
+  $("sBackup").onclick = () => {
+    socket.emit("tch:export", { room: ROOM }, res => {
+      if (!res.ok) return;
+      const blob = new Blob([JSON.stringify(res.backup, null, 1)], { type: "application/json" });
+      const a = document.createElement("a");
+      const d = new Date();
+      a.href = URL.createObjectURL(blob);
+      a.download = `비밀경매_${ROOM}_${d.getMonth() + 1}월${d.getDate()}일_${d.getHours()}시${d.getMinutes()}분.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+  };
+  $("sRestore").onclick = () => $("sFile").click();
+  $("sFile").onchange = () => {
+    const f = $("sFile").files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      let data;
+      try { data = JSON.parse(rd.result); } catch (e) { alert("백업 파일을 읽을 수 없어요."); return; }
+      if (!confirm("백업 파일로 현재 경매방 내용을 덮어쓸까요?")) return;
+      socket.emit("tch:import", { room: ROOM, backup: data }, res => alert(res.ok ? "백업을 불러왔어요." : (res.msg || "불러오기 실패")));
+    };
+    rd.readAsText(f);
+    $("sFile").value = "";
+  };
+}
+
+function drawStatus() {
+  if (!S || !INFO) return;
+  const T = INFO.teams;
+  $("sState").textContent = S.open ? "입찰 진행 중" : "입찰 마감";
+  $("sState").className = "stState " + (S.open ? "open" : "closed");
+  $("sToggle").textContent = S.open ? "🔒 입찰 마감하기" : "🔓 입찰 다시 열기";
+  $("sToggle").className = "btn " + (S.open ? "red" : "green");
+
+  // 제출 현황
+  let cnt = 0, chips = "";
+  for (let t = 1; t <= T; t++) {
+    const okT = !!S.bids[t];
+    if (okT) cnt++;
+    chips += `<span class="sub ${okT ? "ok" : ""}" style="${okT ? "background:" + teamColor(t) : ""}">${teamName(t)} ${okT ? "✔" : "…"}</span>`;
+  }
+  $("sSubs").innerHTML = `<span class="lbl">제출 ${cnt} / ${T}</span>` + chips;
+
+  // 표
+  let h = "<tr><th>구분</th><th>항목</th>";
+  for (let t = 1; t <= T; t++) h += `<th style="background:${teamColor(t)}">${teamName(t)}</th>`;
+  h += "<th>낙찰</th><th>공개</th></tr>";
+  for (let i = 0; i < INFO.items.length; i++) {
+    h += "<tr>";
+    if (i % 4 === 0) h += `<td class="cat" rowspan="4">${esc(INFO.categories[i / 4])}</td>`;
+    h += `<td class="item">${i + 1}. ${esc(oneLine(INFO.items[i]))}</td>`;
+    const res = S.results[i];
+    const amounts = [];
+    for (let t = 1; t <= T; t++) if (S.bids[t] && S.bids[t].b[i] > 0) amounts.push(S.bids[t].b[i]);
+    const top = amounts.length ? Math.max(...amounts) : 0;
+    const topCount = amounts.filter(a => a === top).length;
+    for (let t = 1; t <= T; t++) {
+      if (!S.bids[t]) { h += `<td class="amt zero">-</td>`; continue; }
+      const v = S.bids[t].b[i];
+      if (v === 0) { h += `<td class="amt zero">0</td>`; continue; }
+      if (res.winner === t) h += `<td class="amt win" style="background:${teamColor(t)}">👑 ${v}</td>`;
+      else if (v === top && topCount > 1) h += `<td class="amt tie">${v}</td>`;
+      else h += `<td class="amt">${v}</td>`;
+    }
+    if (res.winner) {
+      h += `<td class="res" style="color:${teamColor(res.winner)}">${teamName(res.winner)}` +
+           (res.skippedTie ? `<small>최고가 동점 → 차순위</small>` : "") + "</td>";
+    } else {
+      h += `<td class="res" style="color:#999">${res.bidCount ? "유찰<small>모든 금액 동점</small>" : "입찰 없음"}</td>`;
+    }
+    h += `<td style="font-size:15px">${i in S.revealed ? "✅" : ""}</td></tr>`;
+  }
+  h += `<tr class="foot"><td colspan="2">사용 포인트</td>`;
+  for (let t = 1; t <= T; t++) {
+    const used = S.bids[t] ? S.bids[t].b.reduce((a, b) => a + b, 0) : 0;
+    h += `<td class="used">${S.bids[t] ? used + " / " + INFO.budget : "-"}</td>`;
+  }
+  h += "<td></td><td></td></tr>";
+  h += `<tr class="foot"><td colspan="2">제출 시각</td>`;
+  for (let t = 1; t <= T; t++) {
+    const b = S.bids[t];
+    h += `<td style="font-size:14px">${b && b.t ? new Date(b.t).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "-"}</td>`;
+  }
+  h += "<td></td><td></td></tr>";
+  h += `<tr class="foot"><td colspan="2">모둠 입찰 지우기</td>`;
+  for (let t = 1; t <= T; t++) h += `<td>${S.bids[t] ? `<button class="mini" onclick="clearTeam(${t})">지우기</button>` : ""}</td>`;
+  h += "<td></td><td></td></tr>";
+  $("sTable").innerHTML = h;
+}
+function clearTeam(t) {
+  if (!confirm(teamName(t) + "의 입찰을 지울까요? (다시 제출해야 해요)")) return;
+  socket.emit("tch:clearTeam", { room: ROOM, team: t }, () => {});
+}
+
+/* ============================================================
+   시작
+   ============================================================ */
+if (view === "present" && ROOM) initPresent();
+else if (view === "status" && ROOM) initStatus();
+else initHome();
+
+</script>
+</body>
+</html>
