@@ -56,7 +56,7 @@
   .rules b { color: #f07b0e; }
 
   /* ----- 입찰 화면 ----- */
-  #bid { flex-direction: column; padding: 10px 14px 16px; gap: 10px; }
+  #bid { flex-direction: column; padding: 10px 14px 12px; gap: 10px; height: 100vh; height: 100dvh; }
   .top {
     display: flex; align-items: center; gap: 14px; background: #fff; border: 3px solid #333;
     border-radius: 16px; padding: 8px 16px;
@@ -75,25 +75,30 @@
   .points .num small { font-size: 20px; color: #999; }
 
   .board {
-    display: grid; grid-template-columns: 92px repeat(4, 1fr); gap: 0;
-    background: #fff; border: 4px solid #333; border-radius: 10px; overflow: hidden; flex: 1;
+    display: grid; grid-template-columns: clamp(92px, 9vw, 130px) repeat(4, 1fr); gap: 0;
+    background: #fff; border: 4px solid #333; border-radius: 10px; overflow: hidden; flex: 1; min-height: 0;
+    grid-template-rows: repeat(4, minmax(0, 1fr));
   }
   .cat {
     background: #d98a8a; color: #222; font-family: "Jua"; font-size: 18px; text-align: center;
     display: flex; align-items: center; justify-content: center; white-space: pre-line;
     border-bottom: 3px solid #bbb; border-right: 3px solid #bbb; line-height: 1.25;
+    font-size: clamp(17px, 1.9vw, 26px);
   }
   .cell {
     position: relative; border-right: 3px solid #ccc; border-bottom: 3px solid #ccc;
     padding: 8px 8px 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    min-height: 128px; transition: background .2s;
+    min-height: 0; transition: background .2s;
   }
   .cell.has { background: #fff7e6; }
   .cell .no {
-    position: absolute; left: 6px; top: 6px; width: 30px; height: 30px; border-radius: 50%;
-    background: #111; color: #fff; font-family: "Jua"; font-size: 17px; display: flex; align-items: center; justify-content: center;
+    position: absolute; left: 6px; top: 6px; width: clamp(30px, 2.8vw, 40px); height: clamp(30px, 2.8vw, 40px); border-radius: 50%;
+    background: #111; color: #fff; font-family: "Jua"; font-size: clamp(17px, 1.6vw, 22px); display: flex; align-items: center; justify-content: center;
   }
-  .cell .txt { font-family: "Jua"; font-size: 19px; text-align: center; line-height: 1.25; padding: 2px 4px 0 28px; white-space: pre-line; }
+  .cell .txt {
+    font-family: "Jua"; font-size: clamp(20px, 2.25vw, 32px); text-align: center; line-height: 1.2; white-space: pre-line;
+    flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 4px 0 clamp(26px, 2.6vw, 36px); word-break: keep-all;
+  }
   .ctrl { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
   .ctrl button {
     width: 40px; height: 40px; border-radius: 50%; font-size: 24px; background: #fff; border: 3px solid #333; line-height: 1;
