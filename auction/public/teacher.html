@@ -130,6 +130,30 @@
   @keyframes winPulse { 50% { transform: scale(1.06); } }
   .rv-close { position: absolute; right: 24px; top: 18px; font-size: 22px; background: #eee; border-radius: 20px; padding: 6px 16px; color: #333; }
 
+  /* 열린 항목 · 입찰 진행 덮개 */
+  .g-cell.open { background: #fff1ec; box-shadow: inset 0 0 0 6px #e74c3c; animation: openPulse 1.4s ease-in-out infinite; }
+  @keyframes openPulse { 50% { background: #ffd9cc; } }
+  .g-cell .openTag {
+    position: absolute; right: 10px; top: 10px; font-family: "Jua"; font-size: 22px; color: #fff; background: #e74c3c;
+    padding: 2px 14px; border-radius: 20px;
+  }
+  #bidding { position: absolute; inset: 0; background: rgba(20,20,30,.78); display: none; align-items: center; justify-content: center; z-index: 18; }
+  #bidding.on { display: flex; }
+  .bd-card {
+    width: 1100px; background: #fff; border: 8px solid #333; border-radius: 40px; padding: 46px 60px 44px; text-align: center;
+    position: relative; animation: pop .45s cubic-bezier(.3,1.5,.5,1);
+  }
+  .bd-live { display: inline-block; font-family: "Jua"; font-size: 30px; color: #fff; background: #e74c3c; padding: 4px 26px; border-radius: 30px; animation: blink 1.2s infinite; margin-bottom: 8px; }
+  @keyframes blink { 50% { opacity: .55; } }
+  .bd-count { font-family: "Jua"; font-size: 46px; color: #444; }
+  .bd-count span:first-child { color: #e74c3c; font-size: 64px; }
+  .bd-dots { display: flex; justify-content: center; gap: 16px; margin: 14px 0 26px; }
+  .bd-dots i { width: 46px; height: 46px; border-radius: 50%; border: 4px solid #333; background: #eee; display: block; transition: background .3s; }
+  .bd-dots i.on { background: #ffd166; }
+  .bd-btns { display: flex; justify-content: center; gap: 20px; }
+  .bd-btns .btn { font-size: 32px; padding: 14px 34px; }
+  .bd-btns .bd-close { background: #e74c3c; }
+
   /* 요약 슬라이드 */
   .s-sum h2 { font-family: "Jua"; font-size: 72px; color: #f07b0e; text-align: center; margin-top: 50px; text-shadow: 4px 4px 0 #fff; }
   .sumGrid { position: absolute; left: 80px; right: 80px; top: 170px; bottom: 100px; display: grid; gap: 24px; }
@@ -173,9 +197,16 @@
   table.st td.res small { display: block; font-size: 13px; color: #b07a00; font-family: "Gowun Dodum"; }
   table.st tr.foot td { background: #fafafa; font-family: "Jua"; }
   table.st tr.foot td.over { color: #e74c3c; }
+  table.st tr.cur td { background: #fff1ec; }
+  table.st tr.cur td.item { box-shadow: inset 6px 0 0 #e74c3c; }
+  table.st td.stc { font-size: 15px; white-space: nowrap; }
+  .tag { font-family: "Jua"; font-size: 14px; padding: 2px 10px; border-radius: 12px; }
+  .tag.open { background: #e74c3c; color: #fff; }
+  .tag.done { background: #999; color: #fff; }
+  .tag.idle { background: #eee; color: #888; }
   .mini { font-size: 14px; padding: 4px 10px; border-radius: 8px; background: #eee; border: 2px solid #999; color: #333; }
   .legend { margin-top: 10px; font-size: 15px; color: #555; line-height: 1.7; }
-  body.hideBids table.st td.amt, body.hideBids table.st tr.foot td.used { filter: blur(9px); }
+  body.hideBids table.st td.amt, body.hideBids table.st tr.foot td.used, body.hideBids .amtL { filter: blur(9px); }
 </style>
 </head>
 <body>
@@ -201,7 +232,7 @@
       <h2>② 화면 열기</h2>
       <div class="openBtns">
         <button class="btn blue" id="openPresent">📺 발표 화면<small>큰 화면(TV)에 띄우기 · 입찰가 비공개</small></button>
-        <button class="btn green" id="openStatus">📋 입찰 현황<small>교사 확인용 · 마감/초기화</small></button>
+        <button class="btn green" id="openStatus">📋 입찰 현황<small>교사 확인용 · 금액·남은 포인트</small></button>
       </div>
       <div class="hint" style="margin-top:12px">· 두 화면은 각각 새 창으로 열립니다. 발표 화면 창을 TV 쪽 모니터로 옮긴 뒤 F 키(또는 ⛶ 버튼)로 전체 화면을 켜세요.<br>
         · 입찰 현황 창은 교사 모니터에만 두세요. 혹시 몰라 '입찰가 가리기' 버튼도 있어요.</div>
@@ -222,14 +253,14 @@
     <div class="slide s-title" data-s="0">
       <div class="earth" id="earthTitle"></div>
       <h1>지구 사수! 4X4 실천 비밀 경매</h1>
-      <div class="sub">어느 모둠이 어떤 실천을 가져갔을까?</div>
+      <div class="sub">항목이 하나씩 열려요. 우리 모둠은 어떤 실천을 가져갈까?</div>
       <div class="chips">
         <div class="chip">💰 모둠별 100포인트</div>
         <div class="chip">🏆 최고가 낙찰</div>
         <div class="chip">🤝 동점이면 차순위</div>
-        <div class="chip">🤫 금액은 비밀</div>
+        <div class="chip">🔥 쓴 포인트는 사라져요</div>
       </div>
-      <button class="btn go" onclick="go(1)">결과 공개 시작 ▶</button>
+      <button class="btn go" onclick="go(1)">경매 시작 ▶</button>
     </div>
 
     <!-- 2. 보드 -->
@@ -238,7 +269,7 @@
         <div class="bHead">
           <div class="earth" id="earthBoard"></div>
           <h2>지구 사수! 4X4 실천 비밀 경매</h2>
-          <div class="warn" id="openWarn" style="display:none">⚠ 아직 입찰 진행 중</div>
+          <div class="warn" id="boardHint">항목을 누르면 입찰이 열려요</div>
         </div>
         <div class="grid" id="pGrid"></div>
       </div>
@@ -249,6 +280,23 @@
       <h2>🌍 우리 반 지구 사수 실천 지도</h2>
       <div class="sumGrid" id="sumGrid"></div>
       <div class="sumNote" id="sumNote"></div>
+    </div>
+
+    <!-- 입찰 진행 중 -->
+    <div id="bidding">
+      <div class="bd-card">
+        <button class="rv-close" onclick="hideBidding()">보드 보기</button>
+        <div class="rv-no" id="bdNo"></div>
+        <div class="bd-live">● 입찰 진행 중</div>
+        <div class="rv-cat" id="bdCat"></div>
+        <div class="rv-txt" id="bdTxt"></div>
+        <div class="bd-count"><span id="bdCount">0</span> / <span id="bdTotal">6</span> 모둠 입찰</div>
+        <div class="bd-dots" id="bdDots"></div>
+        <div class="bd-btns">
+          <button class="btn gray" onclick="cancelBidding()">입찰 취소</button>
+          <button class="btn bd-close" onclick="closeBidding()">🔨 입찰 마감 · 결과 공개</button>
+        </div>
+      </div>
     </div>
 
     <div id="reveal">
@@ -269,7 +317,6 @@
     <button onclick="go(cur-1)">◀</button>
     <button onclick="go(cur+1)">▶</button>
     <button onclick="loadResults(true)" title="결과 다시 불러오기">⟳ 새로고침</button>
-    <button onclick="resetReveal()" title="공개 기록 지우기">↺ 공개 초기화</button>
     <button onclick="toggleFull()">⛶ 전체화면</button>
   </div>
 </section>
@@ -279,24 +326,24 @@
   <div class="stTop">
     <h1>📋 입찰 현황</h1>
     <span class="room" id="sRoom"></span>
-    <span class="stState open" id="sState">입찰 진행 중</span>
+    <span class="stState" id="sState">대기 중</span>
     <span class="stState" id="sConn" style="background:#eee;color:#666">연결 중…</span>
     <div class="sp"></div>
     <button class="btn gray" id="sHide">🙈 입찰가 가리기</button>
-    <button class="btn red" id="sToggle">입찰 마감하기</button>
   </div>
 
   <div class="subs" id="sSubs"></div>
   <table class="st" id="sTable"></table>
 
   <div class="legend">
-    👑 색칠된 칸 = 현재 기준 낙찰 · <span style="background:#fff0c2;color:#b07a00;text-decoration:line-through;padding:0 4px">노란 줄</span> = 최고가 동점이라 밀려난 입찰 · 0은 입찰 안 함<br>
-    · 학생 화면에는 금액과 낙찰 여부가 전혀 표시되지 않습니다. 마감 후 발표 화면에서 항목을 눌러 하나씩 공개하세요.<br>
+    👑 색칠된 칸 = 낙찰 (진행 중인 항목은 지금 기준) · <span style="background:#fff0c2;color:#b07a00;text-decoration:line-through;padding:0 4px">노란 줄</span> = 최고가 동점이라 밀려난 입찰 · 0은 0포인트 입찰 · - 는 입찰 안 함<br>
+    · 항목 열기·마감은 발표 화면에서 해요. 학생 화면에는 자기 모둠 입찰과 남은 포인트만 보여요.<br>
+    · '되돌리기'는 끝난 항목을 다시 열 수 있게 하고, 그 항목에 쓴 포인트를 모둠들에게 돌려줘요.<br>
     · 입찰 데이터는 서버 메모리에 있어서 서버가 재시작되면 사라집니다. 마감 후 '백업 저장'을 한 번 눌러 두면 안심이에요.
   </div>
   <div style="margin-top:14px; display:flex; gap:10px">
     <button class="btn blue" id="sOpenPresent">📺 발표 화면 열기</button>
-    <button class="btn gray" id="sClearAll">전체 입찰 지우기</button>
+    <button class="btn gray" id="sClearAll">경매 처음부터</button>
     <div style="flex:1"></div>
     <button class="btn gray" id="sBackup">💾 백업 저장</button>
     <button class="btn gray" id="sRestore">📂 백업 불러오기</button>
@@ -317,14 +364,18 @@ const $ = id => document.getElementById(id);
 const P = new URLSearchParams(location.search);
 const view = P.get("view");
 const ROOM = (P.get("room") || "").trim();
+const store = {
+  get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
+};
 
 ["earthHome", "earthTitle", "earthBoard"].forEach(id => $(id).innerHTML = EARTH_SVG);
 
 const socket = io("/auction");
 let INFO = null;
-const getPin = () => localStorage.getItem("sa_pin") || "";
+const getPin = () => store.get("sa_pin");
 
-/* 교사 인증 → 성공하면 done() 실행. 재연결 때도 다시 인증 */
+/* 교사 인증. 재연결 때도 다시 인증하고 afterAuth 실행 */
 let afterAuth = null;
 function auth(pin, cb) {
   socket.timeout(8000).emit("tch:auth", { pin }, (err, res) => {
@@ -339,7 +390,6 @@ socket.on("connect", () => {
   auth(getPin(), ok => { if (ok) afterAuth(); else goHome(); });
 });
 function goHome() { location.href = location.pathname; }
-
 function openView(v, room) {
   window.open(location.pathname + "?view=" + v + "&room=" + encodeURIComponent(room), "sa_" + v + "_" + room);
 }
@@ -350,7 +400,7 @@ function openView(v, room) {
 function initHome() {
   $("home").classList.add("on");
   $("hPin").value = getPin();
-  $("hRoom").value = localStorage.getItem("sa_t_room") || "";
+  $("hRoom").value = store.get("sa_t_room");
   $("hSave").textContent = "방 열기";
   $("stuUrl").textContent = new URL("./", location.href).href;
 
@@ -362,10 +412,10 @@ function initHome() {
     $("hMsg").textContent = "서버 확인 중…";
     auth(pin, (ok, msg) => {
       if (!ok) { $("hMsg").textContent = msg; return; }
-      localStorage.setItem("sa_pin", pin);
+      store.set("sa_pin", pin);
       socket.emit("tch:create", { room: r }, res => {
         if (!res.ok) { $("hMsg").textContent = res.msg; return; }
-        localStorage.setItem("sa_t_room", r);
+        store.set("sa_t_room", r);
         $("hMsg").textContent = (res.existed ? "기존 경매방에 연결했어요. " : "새 경매방을 열었어요. ") +
           "학생들은 코드 [" + res.room + "] 로 들어오면 됩니다.";
         if (next) next(res.room);
@@ -378,17 +428,18 @@ function initHome() {
 }
 
 /* ============================================================
-   발표 화면 (서버는 공개한 항목의 낙찰 모둠만 보내 줌 · 금액은 오지 않음)
+   발표 화면 (금액은 오지 않음: 항목 상태·낙찰 모둠·제출 수만)
    ============================================================ */
-let cur = 0, revealed = {}, slotTimer = null, busy = false, presentOpen = false;
+let cur = 0, PD = null, slotTimer = null, busy = false, bidHidden = false;
 const SLIDES = 3;
 
 function fitStage() {
   const s = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
   $("stage").style.transform = `translate(-50%,-50%) scale(${s})`;
 }
+function overlayOn() { return $("reveal").classList.contains("on") || $("bidding").classList.contains("on"); }
 function go(n) {
-  if ($("reveal").classList.contains("on")) return;
+  if (overlayOn()) return;
   cur = Math.max(0, Math.min(SLIDES - 1, n));
   document.querySelectorAll(".slide").forEach(s => s.classList.toggle("on", +s.dataset.s === cur));
   $("pageNo").textContent = (cur + 1) + " / " + SLIDES;
@@ -399,10 +450,13 @@ function toggleFull() {
   else document.exitFullscreen();
 }
 function applyPresent(d) {
-  revealed = d.revealed || {};
-  presentOpen = !!d.open;
-  $("openWarn").style.display = presentOpen ? "" : "none";
-  if (!$("reveal").classList.contains("on")) drawGrid();
+  const prevCurrent = PD ? PD.current : null;
+  PD = d;
+  if (d.current !== prevCurrent) bidHidden = false;
+  if (!$("reveal").classList.contains("on")) {
+    drawGrid();
+    syncBidding();
+  }
   if (cur === 2) drawSummary();
 }
 function loadResults(manual) {
@@ -413,7 +467,7 @@ function loadResults(manual) {
 socket.on("present", d => { if (view === "present") applyPresent(d); });
 
 function drawGrid() {
-  if (!INFO) return;
+  if (!INFO || !PD) return;
   const g = $("pGrid");
   g.innerHTML = "";
   for (let r = 0; r < 4; r++) {
@@ -422,17 +476,19 @@ function drawGrid() {
     g.appendChild(c);
     for (let k = 0; k < 4; k++) {
       const i = r * 4 + k;
+      const it = PD.items[i];
       const cell = document.createElement("div");
       cell.className = "g-cell";
       cell.innerHTML = `<div class="no">${i + 1}</div><div class="txt">${br(INFO.items[i])}</div>`;
-      if (i in revealed) {
-        cell.classList.add("done");
-        cell.appendChild(makeStamp(revealed[i]));
-      }
-      cell.onclick = () => openReveal(i);
+      if (it.st === "done") { cell.classList.add("done"); cell.appendChild(makeStamp(it.w)); }
+      if (it.st === "open") { cell.classList.add("open"); cell.insertAdjacentHTML("beforeend", `<div class="openTag">입찰 중</div>`); }
+      cell.onclick = () => clickCell(i);
       g.appendChild(cell);
     }
   }
+  const doneCnt = PD.items.filter(x => x.st === "done").length;
+  $("boardHint").textContent = PD.current !== null ? `${PD.current + 1}번 입찰 진행 중`
+    : doneCnt === INFO.items.length ? "모든 항목 경매 끝! → 결과 보기" : "항목을 누르면 입찰이 열려요";
 }
 function makeStamp(w) {
   const s = document.createElement("div");
@@ -442,18 +498,52 @@ function makeStamp(w) {
   return s;
 }
 
-function openReveal(i) {
-  if (busy) return;
-  const already = i in revealed;
-  if (!already && presentOpen && !confirm("아직 입찰이 진행 중이에요. 그래도 공개할까요?")) return;
+function clickCell(i) {
+  if (busy || !PD) return;
+  const it = PD.items[i];
+  if (it.st === "done") { showReveal(i, it.w, true); return; }
+  if (it.st === "open") { bidHidden = false; syncBidding(); return; }
+  if (PD.current !== null) { flash(`${PD.current + 1}번 입찰을 먼저 마감하세요`); return; }
   busy = true;
-  socket.timeout(8000).emit("tch:reveal", { room: ROOM, idx: i }, (err, res) => {
+  socket.timeout(8000).emit("tch:openItem", { room: ROOM, idx: i }, (err, res) => {
     busy = false;
-    if (err || !res.ok) { flash("서버 응답이 없어요. 다시 눌러 주세요."); return; }
-    revealed[i] = res.winner;
-    showReveal(i, res.winner, already);
+    if (err) { flash("서버 응답이 없어요. 다시 눌러 주세요."); return; }
+    if (!res.ok) flash(res.msg);
   });
 }
+
+/* 입찰 진행 덮개 */
+function syncBidding() {
+  if (!PD) return;
+  const on = PD.current !== null && !bidHidden;
+  $("bidding").classList.toggle("on", on);
+  if (PD.current === null) return;
+  const i = PD.current;
+  $("bdNo").textContent = i + 1;
+  $("bdCat").textContent = oneLine(INFO.categories[Math.floor(i / 4)]);
+  $("bdTxt").innerHTML = br(INFO.items[i]);
+  $("bdCount").textContent = PD.submitted;
+  $("bdTotal").textContent = INFO.teams;
+  $("bdDots").innerHTML = Array.from({ length: INFO.teams }, (_, k) => `<i class="${k < PD.submitted ? "on" : ""}"></i>`).join("");
+}
+function hideBidding() { bidHidden = true; $("bidding").classList.remove("on"); }
+function cancelBidding() {
+  if (!confirm("이 항목의 입찰을 취소할까요?\n받은 입찰은 지워지고 포인트도 빠지지 않아요. 나중에 다시 열 수 있어요.")) return;
+  socket.emit("tch:cancelItem", { room: ROOM }, () => {});
+}
+function closeBidding() {
+  if (busy || !PD || PD.current === null) return;
+  if (PD.submitted < INFO.teams && !confirm(`아직 ${INFO.teams - PD.submitted}모둠이 입찰하지 않았어요. 그래도 마감할까요?`)) return;
+  busy = true;
+  socket.timeout(8000).emit("tch:closeItem", { room: ROOM }, (err, res) => {
+    busy = false;
+    if (err || !res.ok) { flash((res && res.msg) || "서버 응답이 없어요. 다시 눌러 주세요."); return; }
+    $("bidding").classList.remove("on");
+    showReveal(res.idx, res.winner, false);
+  });
+}
+
+/* 낙찰 공개 */
 function showReveal(i, winner, already) {
   $("rvNo").textContent = i + 1;
   $("rvCat").textContent = oneLine(INFO.categories[Math.floor(i / 4)]);
@@ -478,7 +568,6 @@ function showReveal(i, winner, already) {
   };
   if (already) { finish(); return; }
 
-  // 두구두구 슬롯 연출 (점점 느려짐)
   $("rvQ").textContent = "두구두구… 낙찰 모둠은?";
   let n = 0, t = 0;
   const spin = () => {
@@ -487,7 +576,7 @@ function showReveal(i, winner, already) {
     slot.style.background = teamColor(n);
     t++;
     if (t >= 26) { finish(); return; }
-    slotTimer = setTimeout(spin, 50 + t * t * 0.35);
+    slotTimer = setTimeout(spin, 50 + t * t * 0.35);   // 점점 느려짐
   };
   slotTimer = setTimeout(spin, 300);
 }
@@ -496,20 +585,20 @@ function closeReveal() {
   if (!$("reveal").classList.contains("on")) return;
   $("reveal").classList.remove("on");
   drawGrid();
+  syncBidding();
 }
 
 function drawSummary() {
-  if (!INFO) return;
+  if (!INFO || !PD) return;
   const g = $("sumGrid");
   g.style.gridTemplateColumns = "repeat(3, 1fr)";
   g.innerHTML = "";
   const won = {};
   let hidden = 0, fail = 0;
-  for (let i = 0; i < INFO.items.length; i++) {
-    if (!(i in revealed)) { hidden++; continue; }
-    const w = revealed[i];
-    if (w) (won[w] = won[w] || []).push(i); else fail++;
-  }
+  PD.items.forEach((it, i) => {
+    if (it.st !== "done") { hidden++; return; }
+    if (it.w) (won[it.w] = won[it.w] || []).push(i); else fail++;
+  });
   for (let t = 1; t <= INFO.teams; t++) {
     const list = won[t] || [];
     const card = document.createElement("div");
@@ -519,20 +608,15 @@ function drawSummary() {
                    : `<div class="empty">아직 가져간 실천이 없어요</div>`);
     g.appendChild(card);
   }
-  $("sumNote").textContent = (hidden ? `아직 공개하지 않은 항목 ${hidden}개` : "16개 항목 모두 공개 완료!") + (fail ? ` · 유찰 ${fail}개` : "");
-}
-
-function resetReveal() {
-  if (!confirm("공개 기록을 지우고 처음부터 다시 공개할까요?\n(학생 입찰 내용은 지워지지 않아요)")) return;
-  socket.emit("tch:resetReveal", { room: ROOM }, () => {});
+  $("sumNote").textContent = (hidden ? `아직 경매하지 않은 항목 ${hidden}개` : "16개 항목 경매 끝!") + (fail ? ` · 유찰 ${fail}개` : "");
 }
 
 function flash(t) {
   const d = document.createElement("div");
   d.textContent = t;
-  d.style.cssText = "position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#333;color:#fff;font:18px Jua,sans-serif;padding:8px 20px;border-radius:20px;z-index:99";
+  d.style.cssText = "position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#333;color:#fff;font:20px Jua,sans-serif;padding:10px 24px;border-radius:20px;z-index:99";
   document.body.appendChild(d);
-  setTimeout(() => d.remove(), 1600);
+  setTimeout(() => d.remove(), 1800);
 }
 
 /* 꽃가루 */
@@ -563,8 +647,12 @@ function initPresent() {
   fitStage();
   window.addEventListener("resize", fitStage);
   window.addEventListener("keydown", e => {
-    if (e.key === "Escape") { closeReveal(); return; }
-    if ($("reveal").classList.contains("on")) { if (e.key === "Enter" || e.key === " ") closeReveal(); return; }
+    if (e.target.tagName === "INPUT") return;
+    if ($("reveal").classList.contains("on")) {
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") { e.preventDefault(); closeReveal(); }
+      return;
+    }
+    if ($("bidding").classList.contains("on")) { if (e.key === "Escape") hideBidding(); return; }
     if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") go(cur + 1);
     if (e.key === "ArrowLeft" || e.key === "PageUp") go(cur - 1);
     if (e.key === "f" || e.key === "F") toggleFull();
@@ -587,24 +675,19 @@ function initStatus() {
   afterAuth = () => socket.emit("tch:watchStatus", { room: ROOM }, res => { if (res.ok) { S = res.data; drawStatus(); } });
   if (socket.connected) auth(getPin(), ok => ok ? afterAuth() : goHome());
   socket.on("status", d => { S = d; drawStatus(); });
-  socket.on("connect", () => { $("sConn").textContent = "서버 연결됨"; $("sConn").style.color = "#1e8449"; });
-  socket.on("disconnect", () => { $("sConn").textContent = "연결 끊김 · 재연결 중"; $("sConn").style.color = "#c0392b"; });
-  if (socket.connected) { $("sConn").textContent = "서버 연결됨"; $("sConn").style.color = "#1e8449"; }
+  const conn = on => { $("sConn").textContent = on ? "서버 연결됨" : "연결 끊김 · 재연결 중"; $("sConn").style.color = on ? "#1e8449" : "#c0392b"; };
+  socket.on("connect", () => conn(true));
+  socket.on("disconnect", () => conn(false));
+  if (socket.connected) conn(true);
 
-  $("sToggle").onclick = () => {
-    if (!S) return;
-    const willOpen = !S.open;
-    if (!willOpen && !confirm("입찰을 마감할까요? 학생 화면의 입력이 잠깁니다.")) return;
-    socket.emit("tch:setOpen", { room: ROOM, open: willOpen }, () => {});
-  };
   $("sHide").onclick = () => {
     document.body.classList.toggle("hideBids");
     $("sHide").textContent = document.body.classList.contains("hideBids") ? "👀 입찰가 보이기" : "🙈 입찰가 가리기";
   };
   $("sOpenPresent").onclick = () => openView("present", ROOM);
   $("sClearAll").onclick = () => {
-    if (!confirm("모든 모둠의 입찰과 공개 기록을 지울까요? 되돌릴 수 없어요.")) return;
-    socket.emit("tch:clearAll", { room: ROOM }, () => {});
+    if (!confirm("경매를 처음부터 다시 할까요?\n모든 입찰·낙찰 기록이 지워지고 모둠 포인트가 100으로 돌아가요. 되돌릴 수 없어요.")) return;
+    socket.emit("tch:resetAll", { room: ROOM }, () => {});
   };
   $("sBackup").onclick = () => {
     socket.emit("tch:export", { room: ROOM }, res => {
@@ -624,7 +707,7 @@ function initStatus() {
     rd.onload = () => {
       let data;
       try { data = JSON.parse(rd.result); } catch (e) { alert("백업 파일을 읽을 수 없어요."); return; }
-      if (!confirm("백업 파일로 현재 경매방 내용을 덮어쓸까요?")) return;
+      if (!confirm("백업 파일로 지금 경매방 내용을 덮어쓸까요?")) return;
       socket.emit("tch:import", { room: ROOM, backup: data }, res => alert(res.ok ? "백업을 불러왔어요." : (res.msg || "불러오기 실패")));
     };
     rd.readAsText(f);
@@ -632,72 +715,74 @@ function initStatus() {
   };
 }
 
+/* 현황 표에서 쓰는 낙찰 계산 (진행 중인 항목의 '지금 기준' 표시용) */
+function decideLocal(it, T) {
+  const groups = {};
+  for (let t = 1; t <= T; t++) { const b = it.bids[t]; if (b && b.a > 0) (groups[b.a] = groups[b.a] || []).push(t); }
+  const prices = Object.keys(groups).map(Number).sort((a, b) => b - a);
+  for (let i = 0; i < prices.length; i++) if (groups[prices[i]].length === 1) return { w: groups[prices[i]][0], skip: i > 0, top: prices[0], any: true };
+  return { w: 0, skip: prices.length > 0, top: prices[0] || 0, any: prices.length > 0 };
+}
+
 function drawStatus() {
   if (!S || !INFO) return;
   const T = INFO.teams;
-  $("sState").textContent = S.open ? "입찰 진행 중" : "입찰 마감";
-  $("sState").className = "stState " + (S.open ? "open" : "closed");
-  $("sToggle").textContent = S.open ? "🔒 입찰 마감하기" : "🔓 입찰 다시 열기";
-  $("sToggle").className = "btn " + (S.open ? "red" : "green");
-
-  // 제출 현황
-  let cnt = 0, chips = "";
-  for (let t = 1; t <= T; t++) {
-    const okT = !!S.bids[t];
-    if (okT) cnt++;
-    chips += `<span class="sub ${okT ? "ok" : ""}" style="${okT ? "background:" + teamColor(t) : ""}">${teamName(t)} ${okT ? "✔" : "…"}</span>`;
+  const curIdx = S.current;
+  if (curIdx !== null) {
+    const n = Object.keys(S.items[curIdx].bids).length;
+    $("sState").textContent = `${curIdx + 1}번 입찰 진행 중 (${n}/${T} 입찰)`;
+    $("sState").className = "stState open";
+  } else {
+    const doneCnt = S.items.filter(x => x.st === "done").length;
+    $("sState").textContent = `대기 중 · ${doneCnt}/16 항목 끝`;
+    $("sState").className = "stState";
+    $("sState").style.background = "#eee"; $("sState").style.color = "#555";
   }
-  $("sSubs").innerHTML = `<span class="lbl">제출 ${cnt} / ${T}</span>` + chips;
+  if (curIdx !== null) { $("sState").style.background = ""; $("sState").style.color = ""; }
 
-  // 표
-  let h = "<tr><th>구분</th><th>항목</th>";
+  // 모둠별 남은 포인트 + 지금 항목 입찰 여부
+  let chips = `<span class="lbl">남은 포인트</span>`;
+  for (let t = 1; t <= T; t++) {
+    const did = curIdx !== null && S.items[curIdx].bids[t];
+    chips += `<span class="sub ok" style="background:${teamColor(t)}">${teamName(t)} <b class="amtL">${S.left[t]}</b>${curIdx !== null ? (did ? " ✔" : " …") : ""}</span>`;
+  }
+  $("sSubs").innerHTML = chips;
+
+  let h = "<tr><th>구분</th><th>항목</th><th>상태</th>";
   for (let t = 1; t <= T; t++) h += `<th style="background:${teamColor(t)}">${teamName(t)}</th>`;
-  h += "<th>낙찰</th><th>공개</th></tr>";
-  for (let i = 0; i < INFO.items.length; i++) {
-    h += "<tr>";
+  h += "<th>낙찰</th></tr>";
+  S.items.forEach((it, i) => {
+    h += `<tr class="${it.st === "open" ? "cur" : ""}">`;
     if (i % 4 === 0) h += `<td class="cat" rowspan="4">${esc(INFO.categories[i / 4])}</td>`;
     h += `<td class="item">${i + 1}. ${esc(oneLine(INFO.items[i]))}</td>`;
-    const res = S.results[i];
-    const amounts = [];
-    for (let t = 1; t <= T; t++) if (S.bids[t] && S.bids[t].b[i] > 0) amounts.push(S.bids[t].b[i]);
-    const top = amounts.length ? Math.max(...amounts) : 0;
-    const topCount = amounts.filter(a => a === top).length;
+    h += `<td class="stc">${it.st === "open" ? `<span class="tag open">입찰 중</span>`
+        : it.st === "done" ? `<span class="tag done">끝</span> <button class="mini" onclick="undoItem(${i})">되돌리기</button>`
+        : `<span class="tag idle">대기</span>`}</td>`;
+    const res = it.st === "idle" ? null : decideLocal(it, T);
+    const topCount = res ? Object.values(it.bids).filter(b => b.a === res.top && b.a > 0).length : 0;
     for (let t = 1; t <= T; t++) {
-      if (!S.bids[t]) { h += `<td class="amt zero">-</td>`; continue; }
-      const v = S.bids[t].b[i];
+      const b = it.bids[t];
+      if (it.st === "idle" || !b) { h += `<td class="amt zero">-</td>`; continue; }
+      const v = b.a;
       if (v === 0) { h += `<td class="amt zero">0</td>`; continue; }
-      if (res.winner === t) h += `<td class="amt win" style="background:${teamColor(t)}">👑 ${v}</td>`;
-      else if (v === top && topCount > 1) h += `<td class="amt tie">${v}</td>`;
+      if (res.w === t) h += `<td class="amt win" style="background:${teamColor(t)}">👑 ${v}</td>`;
+      else if (v === res.top && topCount > 1) h += `<td class="amt tie">${v}</td>`;
       else h += `<td class="amt">${v}</td>`;
     }
-    if (res.winner) {
-      h += `<td class="res" style="color:${teamColor(res.winner)}">${teamName(res.winner)}` +
-           (res.skippedTie ? `<small>최고가 동점 → 차순위</small>` : "") + "</td>";
-    } else {
-      h += `<td class="res" style="color:#999">${res.bidCount ? "유찰<small>모든 금액 동점</small>" : "입찰 없음"}</td>`;
-    }
-    h += `<td style="font-size:15px">${i in S.revealed ? "✅" : ""}</td></tr>`;
-  }
-  h += `<tr class="foot"><td colspan="2">사용 포인트</td>`;
-  for (let t = 1; t <= T; t++) {
-    const used = S.bids[t] ? S.bids[t].b.reduce((a, b) => a + b, 0) : 0;
-    h += `<td class="used">${S.bids[t] ? used + " / " + INFO.budget : "-"}</td>`;
-  }
-  h += "<td></td><td></td></tr>";
-  h += `<tr class="foot"><td colspan="2">제출 시각</td>`;
-  for (let t = 1; t <= T; t++) {
-    const b = S.bids[t];
-    h += `<td style="font-size:14px">${b && b.t ? new Date(b.t).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "-"}</td>`;
-  }
-  h += "<td></td><td></td></tr>";
-  h += `<tr class="foot"><td colspan="2">모둠 입찰 지우기</td>`;
-  for (let t = 1; t <= T; t++) h += `<td>${S.bids[t] ? `<button class="mini" onclick="clearTeam(${t})">지우기</button>` : ""}</td>`;
-  h += "<td></td><td></td></tr>";
+    if (!res) h += `<td class="res"></td>`;
+    else if (res.w) h += `<td class="res" style="color:${teamColor(res.w)}">${teamName(res.w)}${it.st === "open" ? " (지금)" : ""}` +
+                         (res.skip ? `<small>최고가 동점 → 차순위</small>` : "") + "</td>";
+    else h += `<td class="res" style="color:#999">${res.any ? "유찰<small>모든 금액 동점</small>" : (it.st === "open" ? "아직 입찰 없음" : "유찰 (입찰 없음)")}</td>`;
+    h += "</tr>";
+  });
+  h += `<tr class="foot"><td colspan="3">남은 포인트</td>`;
+  for (let t = 1; t <= T; t++) h += `<td class="used">${S.left[t]} / ${INFO.budget}</td>`;
+  h += "<td></td></tr>";
   $("sTable").innerHTML = h;
 }
-function clearTeam(t) {
-  if (!confirm(teamName(t) + "의 입찰을 지울까요? (다시 제출해야 해요)")) return;
-  socket.emit("tch:clearTeam", { room: ROOM, team: t }, () => {});
+function undoItem(i) {
+  if (!confirm(`${i + 1}번 항목을 되돌릴까요?\n낙찰 기록이 지워지고, 이 항목에 쓴 포인트는 모둠들에게 돌아가요. 다시 열어 경매할 수 있어요.`)) return;
+  socket.emit("tch:undoItem", { room: ROOM, idx: i }, () => {});
 }
 
 /* ============================================================

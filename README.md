@@ -9,7 +9,7 @@
 | `https://내주소.onrender.com/chosung/` | **초성 퀴즈** — 개인전 · 모둠 대항전 | `/chosung/teacher` |
 | `https://내주소.onrender.com/catchmind/` | **스케치북 캐치마인드** — 친구 그림 보고 제시어 맞히기 | `/catchmind/teacher` |
 | `https://내주소.onrender.com/relay/` | **릴레이 이야기 짓기** — 앞 친구 문장만 보고 한 문장씩 이어 쓰기 | `/relay/teacher` |
-| `https://내주소.onrender.com/auction/` | **지구 사수! 4X4 실천 비밀 경매** — 모둠 100포인트로 환경 실천 16개에 비밀 입찰 | `/auction/teacher` |
+| `https://내주소.onrender.com/auction/` | **지구 사수! 4X4 실천 비밀 경매** — 교사가 여는 환경 실천 항목에 모둠별 100포인트로 하나씩 비밀 입찰 | `/auction/teacher` |
 
 예전 카드게임 주소(`주소/?c=반이름`, `주소/teacher`)로 들어오면 자동으로 `/card/` 주소로 넘어가요. 그래서 예전에 인쇄한 카드게임 QR도 그대로 쓸 수 있어요.
 

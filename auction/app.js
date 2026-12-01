@@ -3,11 +3,14 @@
 //  Node.js + Express + Socket.io  — 수업 게임 모음 서버에 /auction 으로 들어가요
 //
 //  · 선생님이 방 코드(예: 6-3)로 경매방을 열면 학생들은 그 코드로 들어와 1~6모둠 중 하나를 골라요.
-//  · 모둠마다 100포인트를 16개 실천 항목에 나눠 비밀 입찰. 마감 전까지는 고쳐서 다시 낼 수 있어요.
-//  · 가장 높은 금액을 혼자 쓴 모둠이 낙찰. 최고가가 동점이면 그다음 금액 모둠 … 끝까지 없으면 유찰.
-//  · 쓴 포인트는 낙찰과 상관없이 사라져요.
-//  · 학생 화면은 자기 모둠 입찰만, 발표 화면은 공개한 항목의 낙찰 모둠만 받아요 (금액은 교사 현황 화면만).
-//  · 입찰 데이터는 서버 메모리에만 있어요 → 교사 현황 화면의 '백업 저장'으로 파일을 남겨 두세요.
+//  · 선생님이 발표 화면에서 항목을 '하나씩' 열면, 모둠들은 그 항목에만 비밀 입찰해요.
+//    (마감 전까지는 고쳐서 다시 낼 수 있어요)
+//  · 마감하면 바로 낙찰 모둠을 공개해요. 가장 높은 금액을 혼자 쓴 모둠이 낙찰.
+//    최고가가 동점이면 그다음 금액 모둠 … 끝까지 없으면 유찰.
+//  · 모둠마다 100포인트로 시작. 마감된 항목에 쓴 포인트는 낙찰과 상관없이 사라져요.
+//  · 학생 화면은 자기 모둠 입찰·남은 포인트만, 발표 화면은 낙찰 모둠과 제출 수만 받아요.
+//    금액은 교사 '입찰 현황' 화면에서만 보여요.
+//  · 데이터는 서버 메모리에만 있어요 → 교사 현황 화면의 '백업 저장'으로 파일을 남겨 두세요.
 // =====================================================
 const express = require("express");
 const path = require("path");
@@ -18,8 +21,8 @@ module.exports = function mount(app, nsp) {
 const TEACHER_PASSWORD = (process.env.TEACHER_PASSWORD || "").trim();   // 다른 게임과 같은 교사 비밀번호
 const MAX_ROOMS = 60;                       // 동시에 열 수 있는 경매방 수
 const ROOM_IDLE_MS = 3 * 60 * 60 * 1000;    // 3시간 동안 안 쓴 방은 자동으로 닫음
-const BUDGET = 100;
-const TEAMS = 6;
+const BUDGET = 100;                         // 모둠별 시작 포인트
+const TEAMS = 6;                            // 모둠 수
 
 const CATEGORIES = ["에너지를\n쓸 때", "자원을\n사용할 때", "음식을\n먹을 때", "소비할\n때"];
 const ITEMS = [
@@ -34,61 +37,82 @@ app.use(express.static(path.join(__dirname, "public")));
 app.get("/teacher", (req, res) => res.sendFile(path.join(__dirname, "public", "teacher.html")));
 app.get("/health", (req, res) => res.send("ok"));
 
-/* ---------- 경매방 데이터 (메모리) ---------- */
-// rooms[code] = { open, bids: {1:{b:[16], t}, ...}, revealed: {idx: winner|0}, touched }
+/* ---------- 경매방 데이터 (메모리) ----------
+   rooms[code] = {
+     current: 지금 입찰 중인 항목 번호(0~15) 또는 null,
+     items: [{ st: "idle"|"open"|"done", bids: {모둠: {a: 금액, t: 시각}}, w: 낙찰 모둠(0=유찰), skip: 동점으로 내려갔는지 }],
+     touched
+   } */
 const rooms = {};
 
 function cleanRoom(s) { return String(s || "").trim().replace(/[^\w가-힣\-]/g, "_").slice(0, 30); }
 function getRoom(code) { const r = rooms[code]; if (r) r.touched = Date.now(); return r; }
-function newRoom() { return { open: true, bids: {}, revealed: {}, touched: Date.now() }; }
-
-function normBids(raw) {
-  const out = new Array(ITEMS.length).fill(0);
-  if (!Array.isArray(raw)) return out;
-  for (let i = 0; i < ITEMS.length; i++) {
-    const v = Math.floor(Number(raw[i]));
-    out[i] = Number.isFinite(v) && v > 0 ? Math.min(v, BUDGET) : 0;
-  }
-  return out;
+function newRoom() {
+  return { current: null, items: ITEMS.map(() => ({ st: "idle", bids: {}, w: 0, skip: false })), touched: Date.now() };
 }
+function roomCount() { return Object.keys(rooms).length; }
+
+/* 모둠이 지금까지 쓴 포인트 (마감된 항목만) */
+function spent(r, team) {
+  let s = 0;
+  for (const it of r.items) if (it.st === "done" && it.bids[team]) s += it.bids[team].a;
+  return s;
+}
+function left(r, team) { return BUDGET - spent(r, team); }
 
 /* 낙찰 판정: 혼자 쓴 금액 중 가장 높은 금액이 낙찰 (최고가 동점 → 다음 금액 …), 끝까지 없으면 유찰 */
-function decide(room, idx) {
-  const list = [];
-  for (let t = 1; t <= TEAMS; t++) {
-    const a = room.bids[t] ? room.bids[t].b[idx] : 0;
-    if (a > 0) list.push({ team: t, amount: a });
-  }
+function decide(it) {
   const groups = {};
-  list.forEach(x => (groups[x.amount] = groups[x.amount] || []).push(x.team));
+  for (let t = 1; t <= TEAMS; t++) {
+    const a = it.bids[t] ? it.bids[t].a : 0;
+    if (a > 0) (groups[a] = groups[a] || []).push(t);
+  }
   const prices = Object.keys(groups).map(Number).sort((a, b) => b - a);
   for (let i = 0; i < prices.length; i++) {
-    if (groups[prices[i]].length === 1) return { winner: groups[prices[i]][0], skippedTie: i > 0, bidCount: list.length };
+    if (groups[prices[i]].length === 1) return { w: groups[prices[i]][0], skip: i > 0 };
   }
-  return { winner: 0, skippedTie: prices.length > 0, bidCount: list.length };
+  return { w: 0, skip: prices.length > 0 };
+}
+function submittedCount(r) {
+  if (r.current === null) return 0;
+  return Object.keys(r.items[r.current].bids).length;
 }
 
-/* 교사 현황 화면에 보낼 전체 데이터 (교사만 받음) */
-function statusData(code) {
-  const r = rooms[code];
-  return {
-    room: code, open: r.open, bids: r.bids, revealed: r.revealed,
-    results: ITEMS.map((_, i) => decide(r, i))
-  };
+/* 누구나 봐도 되는 진행 상황 (금액·낙찰 모둠 없음) → 학생 */
+function publicState(r) {
+  return { current: r.current, items: r.items.map(it => it.st) };
 }
-/* 발표 화면에 보낼 데이터: 공개된 항목의 낙찰 모둠만 (금액 없음) */
+/* 발표 화면: 공개된 낙찰 모둠 + 지금 항목 제출 수 (금액 없음) */
 function presentData(code) {
   const r = rooms[code];
-  return { room: code, open: r.open, revealed: r.revealed };
+  return {
+    room: code, current: r.current, submitted: submittedCount(r),
+    items: r.items.map(it => ({ st: it.st, w: it.st === "done" ? it.w : null }))
+  };
 }
-function pushTeacher(code) {
+/* 교사 현황: 전부 */
+function statusData(code) {
+  const r = rooms[code];
+  const lefts = {};
+  for (let t = 1; t <= TEAMS; t++) lefts[t] = left(r, t);
+  return { room: code, current: r.current, items: r.items, left: lefts };
+}
+
+function pushAll(code) {
+  const r = rooms[code]; if (!r) return;
+  nsp.to("S:" + code).emit("state", publicState(r));
+  nsp.to("P:" + code).emit("present", presentData(code));
   nsp.to("T:" + code).emit("status", statusData(code));
 }
-function pushPresent(code) {
+function pushWatchers(code) {   // 입찰이 들어왔을 때: 교사 화면들만
   nsp.to("P:" + code).emit("present", presentData(code));
+  nsp.to("T:" + code).emit("status", statusData(code));
 }
-function pushStudents(code) {
-  nsp.to("S:" + code).emit("state", { open: rooms[code].open });
+
+/* 학생 한 모둠에게 보낼 내 정보 */
+function myInfo(r, team) {
+  const it = r.current !== null ? r.items[r.current] : null;
+  return { left: left(r, team), myBid: it && it.bids[team] ? it.bids[team].a : null };
 }
 
 /* ---------- 소켓 ---------- */
@@ -101,7 +125,7 @@ nsp.on("connection", socket => {
     const code = cleanRoom(room);
     const r = getRoom(code);
     if (!r) return ok(cb, { ok: false, msg: "그런 경매방이 없어요. 코드를 다시 확인하세요." });
-    ok(cb, { ok: true, room: code, info: INFO, open: r.open });
+    ok(cb, { ok: true, room: code, info: INFO });
   });
 
   socket.on("stu:join", ({ room, team } = {}, cb) => {
@@ -112,22 +136,30 @@ nsp.on("connection", socket => {
     for (const s of socket.rooms) if (s.startsWith("S:")) socket.leave(s);
     socket.join("S:" + code);
     socket.data.room = code; socket.data.team = team;
-    // 자기 모둠 입찰만 돌려줌
-    ok(cb, { ok: true, open: r.open, myBid: r.bids[team] ? r.bids[team].b : null });
+    ok(cb, { ok: true, info: INFO, state: publicState(r), ...myInfo(r, team) });
   });
 
-  socket.on("stu:bid", ({ room, team, b } = {}, cb) => {
+  /* 내 남은 포인트·내 입찰 다시 받기 (항목이 열리거나 마감될 때 학생 화면이 요청) */
+  socket.on("stu:me", ({ room, team } = {}, cb) => {
+    const r = getRoom(cleanRoom(room));
+    team = Number(team);
+    if (!r || !(team >= 1 && team <= TEAMS)) return ok(cb, { ok: false });
+    ok(cb, { ok: true, state: publicState(r), ...myInfo(r, team) });
+  });
+
+  socket.on("stu:bid", ({ room, team, idx, amount } = {}, cb) => {
     const code = cleanRoom(room);
     const r = getRoom(code);
-    team = Number(team);
+    team = Number(team); idx = Number(idx);
     if (!r || !(team >= 1 && team <= TEAMS)) return ok(cb, { ok: false, msg: "경매방을 찾을 수 없어요." });
-    if (!r.open) return ok(cb, { ok: false, msg: "입찰이 마감되었어요." });
-    const bids = normBids(b);
-    const sum = bids.reduce((a, c) => a + c, 0);
-    if (sum > BUDGET) return ok(cb, { ok: false, msg: BUDGET + "포인트를 넘을 수 없어요." });
-    r.bids[team] = { b: bids, t: Date.now() };
-    ok(cb, { ok: true });
-    pushTeacher(code);
+    if (r.current === null || r.current !== idx) return ok(cb, { ok: false, msg: "지금은 이 항목에 입찰할 수 없어요." });
+    const a = Math.floor(Number(amount));
+    if (!Number.isFinite(a) || a < 0) return ok(cb, { ok: false, msg: "금액을 다시 확인하세요." });
+    const myLeft = left(r, team);
+    if (a > myLeft) return ok(cb, { ok: false, msg: `남은 포인트(${myLeft})보다 많이 쓸 수 없어요.` });
+    r.items[idx].bids[team] = { a, t: Date.now() };
+    ok(cb, { ok: true, amount: a, left: myLeft });
+    pushWatchers(code);
   });
 
   /* ===== 교사 ===== */
@@ -137,24 +169,26 @@ nsp.on("connection", socket => {
     ok(cb, { ok: socket.data.teacher, info: INFO, msg: socket.data.teacher ? "" : "교사 비밀번호가 틀렸어요." });
   });
   const needT = (cb) => { if (!socket.data.teacher) { ok(cb, { ok: false, msg: "교사 비밀번호가 필요해요." }); return false; } return true; };
+  const ensureRoom = (code, cb) => {
+    if (rooms[code]) return getRoom(code);
+    if (roomCount() >= MAX_ROOMS) { ok(cb, { ok: false, msg: "열린 경매방이 너무 많아요. 잠시 후 다시 시도하세요." }); return null; }
+    rooms[code] = newRoom();
+    return rooms[code];
+  };
 
   socket.on("tch:create", ({ room } = {}, cb) => {
     if (!needT(cb)) return;
     const code = cleanRoom(room);
     if (!code) return ok(cb, { ok: false, msg: "방 코드를 입력하세요." });
     const existed = !!rooms[code];
-    if (!existed && Object.keys(rooms).length >= MAX_ROOMS) return ok(cb, { ok: false, msg: "열린 경매방이 너무 많아요. 잠시 후 다시 시도하세요." });
-    if (!existed) rooms[code] = newRoom();
+    if (!ensureRoom(code, cb)) return;
     ok(cb, { ok: true, room: code, existed });
   });
 
   socket.on("tch:watchStatus", ({ room } = {}, cb) => {
     if (!needT(cb)) return;
     const code = cleanRoom(room);
-    if (!rooms[code]) {
-      if (Object.keys(rooms).length >= MAX_ROOMS) return ok(cb, { ok: false, msg: "열린 경매방이 너무 많아요." });
-      rooms[code] = newRoom();
-    }
+    if (!ensureRoom(code, cb)) return;
     socket.join("T:" + code);
     ok(cb, { ok: true, data: statusData(code) });
   });
@@ -162,59 +196,69 @@ nsp.on("connection", socket => {
   socket.on("tch:watchPresent", ({ room } = {}, cb) => {
     if (!needT(cb)) return;
     const code = cleanRoom(room);
-    if (!rooms[code]) {
-      if (Object.keys(rooms).length >= MAX_ROOMS) return ok(cb, { ok: false, msg: "열린 경매방이 너무 많아요." });
-      rooms[code] = newRoom();
-    }
+    if (!ensureRoom(code, cb)) return;
     socket.join("P:" + code);
     ok(cb, { ok: true, data: presentData(code) });
   });
 
-  socket.on("tch:setOpen", ({ room, open } = {}, cb) => {
-    if (!needT(cb)) return;
-    const code = cleanRoom(room); const r = getRoom(code);
-    if (!r) return ok(cb, { ok: false });
-    r.open = !!open;
-    ok(cb, { ok: true });
-    pushStudents(code); pushTeacher(code); pushPresent(code);
-  });
-
-  socket.on("tch:reveal", ({ room, idx } = {}, cb) => {
+  /* 항목 열기 */
+  socket.on("tch:openItem", ({ room, idx } = {}, cb) => {
     if (!needT(cb)) return;
     const code = cleanRoom(room); const r = getRoom(code);
     idx = Number(idx);
-    if (!r || !(idx >= 0 && idx < ITEMS.length)) return ok(cb, { ok: false });
-    const res = decide(r, idx);
-    r.revealed[idx] = res.winner;            // 0 = 유찰
-    ok(cb, { ok: true, winner: res.winner });
-    pushTeacher(code);
+    if (!r || !(idx >= 0 && idx < ITEMS.length)) return ok(cb, { ok: false, msg: "항목을 찾을 수 없어요." });
+    if (r.current !== null && r.current !== idx) return ok(cb, { ok: false, msg: `${r.current + 1}번 입찰을 먼저 마감하거나 취소하세요.` });
+    if (r.items[idx].st === "done") return ok(cb, { ok: false, msg: "이미 끝난 항목이에요." });
+    r.items[idx] = { st: "open", bids: r.current === idx ? r.items[idx].bids : {}, w: 0, skip: false };
+    r.current = idx;
+    ok(cb, { ok: true });
+    pushAll(code);
   });
 
-  socket.on("tch:resetReveal", ({ room } = {}, cb) => {
+  /* 마감 → 낙찰 결정 (포인트 차감) */
+  socket.on("tch:closeItem", ({ room } = {}, cb) => {
     if (!needT(cb)) return;
     const code = cleanRoom(room); const r = getRoom(code);
-    if (!r) return ok(cb, { ok: false });
-    r.revealed = {};
-    ok(cb, { ok: true });
-    pushTeacher(code); pushPresent(code);
+    if (!r || r.current === null) return ok(cb, { ok: false, msg: "진행 중인 입찰이 없어요." });
+    const idx = r.current;
+    const it = r.items[idx];
+    const res = decide(it);
+    it.st = "done"; it.w = res.w; it.skip = res.skip;
+    r.current = null;
+    ok(cb, { ok: true, idx, winner: res.w });
+    pushAll(code);
   });
 
-  socket.on("tch:clearTeam", ({ room, team } = {}, cb) => {
+  /* 진행 중인 입찰 취소 (포인트 안 빠짐, 항목은 다시 열 수 있게) */
+  socket.on("tch:cancelItem", ({ room } = {}, cb) => {
     if (!needT(cb)) return;
     const code = cleanRoom(room); const r = getRoom(code);
-    if (!r) return ok(cb, { ok: false });
-    delete r.bids[Number(team)];
+    if (!r || r.current === null) return ok(cb, { ok: false });
+    r.items[r.current] = { st: "idle", bids: {}, w: 0, skip: false };
+    r.current = null;
     ok(cb, { ok: true });
-    pushTeacher(code);
+    pushAll(code);
   });
 
-  socket.on("tch:clearAll", ({ room } = {}, cb) => {
+  /* 끝난 항목 하나 되돌리기 (쓴 포인트도 돌려줌) */
+  socket.on("tch:undoItem", ({ room, idx } = {}, cb) => {
     if (!needT(cb)) return;
     const code = cleanRoom(room); const r = getRoom(code);
-    if (!r) return ok(cb, { ok: false });
-    r.bids = {}; r.revealed = {};
+    idx = Number(idx);
+    if (!r || !(idx >= 0 && idx < ITEMS.length) || r.items[idx].st !== "done") return ok(cb, { ok: false });
+    r.items[idx] = { st: "idle", bids: {}, w: 0, skip: false };
     ok(cb, { ok: true });
-    pushTeacher(code); pushPresent(code);
+    pushAll(code);
+  });
+
+  /* 경매 전체 처음부터 */
+  socket.on("tch:resetAll", ({ room } = {}, cb) => {
+    if (!needT(cb)) return;
+    const code = cleanRoom(room);
+    if (!rooms[code]) return ok(cb, { ok: false });
+    rooms[code] = newRoom();
+    ok(cb, { ok: true });
+    pushAll(code);
   });
 
   /* 백업 / 복원 (서버가 재시작돼도 이어서 쓸 수 있게) */
@@ -222,27 +266,33 @@ nsp.on("connection", socket => {
     if (!needT(cb)) return;
     const code = cleanRoom(room); const r = getRoom(code);
     if (!r) return ok(cb, { ok: false });
-    ok(cb, { ok: true, backup: { app: "eco-secret-auction", room: code, open: r.open, bids: r.bids, revealed: r.revealed, savedAt: Date.now() } });
+    ok(cb, { ok: true, backup: { app: "eco-secret-auction", ver: 2, room: code, current: r.current, items: r.items, savedAt: Date.now() } });
   });
 
   socket.on("tch:import", ({ room, backup } = {}, cb) => {
     if (!needT(cb)) return;
     const code = cleanRoom(room);
-    if (!backup || backup.app !== "eco-secret-auction") return ok(cb, { ok: false, msg: "경매 백업 파일이 아니에요." });
+    if (!backup || backup.app !== "eco-secret-auction" || backup.ver !== 2 || !Array.isArray(backup.items))
+      return ok(cb, { ok: false, msg: "이 경매의 백업 파일이 아니에요." });
+    if (!rooms[code] && roomCount() >= MAX_ROOMS) return ok(cb, { ok: false, msg: "열린 경매방이 너무 많아요." });
     const r = newRoom();
-    r.open = !!backup.open;
-    for (let t = 1; t <= TEAMS; t++) {
-      const x = backup.bids && backup.bids[t];
-      if (x) r.bids[t] = { b: normBids(x.b), t: Number(x.t) || Date.now() };
-    }
-    for (const k in (backup.revealed || {})) {
-      const i = Number(k);
-      if (i >= 0 && i < ITEMS.length) r.revealed[i] = Number(backup.revealed[k]) || 0;
-    }
-    if (!rooms[code] && Object.keys(rooms).length >= MAX_ROOMS) return ok(cb, { ok: false, msg: "열린 경매방이 너무 많아요." });
+    backup.items.slice(0, ITEMS.length).forEach((x, i) => {
+      if (!x) return;
+      const st = ["idle", "open", "done"].includes(x.st) ? x.st : "idle";
+      const bids = {};
+      for (let t = 1; t <= TEAMS; t++) {
+        const b = x.bids && x.bids[t];
+        const a = b ? Math.floor(Number(b.a)) : NaN;
+        if (Number.isFinite(a) && a >= 0 && a <= BUDGET) bids[t] = { a, t: Number(b.t) || Date.now() };
+      }
+      r.items[i] = { st, bids, w: Number(x.w) || 0, skip: !!x.skip };
+    });
+    const cur = Number(backup.current);
+    r.current = backup.current !== null && cur >= 0 && cur < ITEMS.length && r.items[cur].st === "open" ? cur : null;
+    r.items.forEach((it, i) => { if (it.st === "open" && i !== r.current) it.st = "idle"; });
     rooms[code] = r;
     ok(cb, { ok: true });
-    pushTeacher(code); pushPresent(code); pushStudents(code);
+    pushAll(code);
   });
 });
 

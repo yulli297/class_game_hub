@@ -19,12 +19,20 @@
     background-attachment: fixed;
     overflow-x: hidden;
   }
-  .jua { font-family: "Jua", sans-serif; }
-  .screen { display: none; min-height: 100%; }
+  button { font-family: "Jua"; cursor: pointer; border: none; }
+  .screen { display: none; }
   .screen.on { display: flex; }
 
+  .btn {
+    font-size: 22px; padding: 12px 22px; border-radius: 12px; background: #f07b0e; color: #fff;
+    border: 3px solid #333; box-shadow: 3px 3px 0 #333;
+  }
+  .btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #333; }
+  .btn:disabled { background: #bbb; cursor: not-allowed; }
+  .btn.gray { background: #eee; color: #333; }
+
   /* ----- 입장 화면 ----- */
-  #join { flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; }
+  #join { min-height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; }
   .logo { display: flex; align-items: center; gap: 18px; }
   .logo .earth { width: 110px; height: 110px; }
   .logo h1 { font-family: "Jua"; font-size: 46px; color: #f07b0e; text-shadow: 2px 2px 0 #fff; }
@@ -36,16 +44,8 @@
   .row { display: flex; gap: 10px; }
   input.text {
     flex: 1; font-size: 24px; padding: 12px 16px; border: 3px solid #333; border-radius: 12px;
-    font-family: "Jua"; text-align: center;
+    font-family: "Jua"; text-align: center; min-width: 0;
   }
-  button { font-family: "Jua"; cursor: pointer; border: none; }
-  .btn {
-    font-size: 22px; padding: 12px 22px; border-radius: 12px; background: #f07b0e; color: #fff;
-    border: 3px solid #333; box-shadow: 3px 3px 0 #333;
-  }
-  .btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #333; }
-  .btn:disabled { background: #bbb; cursor: not-allowed; }
-  .btn.gray { background: #eee; color: #333; }
   .teams { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 6px; }
   .teams button {
     font-size: 26px; padding: 18px 0; border-radius: 14px; color: #fff; border: 3px solid #333;
@@ -55,91 +55,99 @@
   .rules { font-size: 16px; line-height: 1.7; color: #444; }
   .rules b { color: #f07b0e; }
 
-  /* ----- 입찰 화면 ----- */
-  #bid { flex-direction: column; padding: 10px 14px 12px; gap: 10px; height: 100vh; height: 100dvh; }
+  /* ----- 경매 화면 ----- */
+  #play { height: 100vh; height: 100dvh; flex-direction: column; padding: 10px 14px 12px; gap: 10px; }
   .top {
     display: flex; align-items: center; gap: 14px; background: #fff; border: 3px solid #333;
-    border-radius: 16px; padding: 8px 16px;
+    border-radius: 16px; padding: 8px 16px; flex: none;
   }
   .top .earth { width: 54px; height: 54px; flex: none; }
   .top .title { font-family: "Jua"; font-size: 26px; color: #f07b0e; }
   .teamBadge { font-family: "Jua"; font-size: 22px; color: #fff; padding: 4px 16px; border-radius: 20px; border: 2px solid #333; }
-  .status { font-family: "Jua"; font-size: 18px; padding: 4px 14px; border-radius: 20px; }
-  .status.open { background: #d4f5dc; color: #1e8449; }
-  .status.closed { background: #fde2e1; color: #c0392b; }
   .spacer { flex: 1; }
+  .backLink { font-size: 15px; padding: 6px 12px; border-radius: 10px; background: #eee; color: #555; border: 2px solid #bbb; }
   .points { text-align: right; line-height: 1; }
-  .points .lbl { font-size: 14px; color: #666; }
-  .points .num { font-family: "Jua"; font-size: 40px; color: #2e86de; }
-  .points .num.over { color: #e74c3c; }
-  .points .num small { font-size: 20px; color: #999; }
+  .points .lbl { font-size: 15px; color: #666; font-family: "Jua"; }
+  .points .num { font-family: "Jua"; font-size: 44px; color: #2e86de; }
+  .points .num small { font-size: 22px; color: #999; }
 
-  .board {
-    display: grid; grid-template-columns: clamp(92px, 9vw, 130px) repeat(4, 1fr); gap: 0;
-    background: #fff; border: 4px solid #333; border-radius: 10px; overflow: hidden; flex: 1; min-height: 0;
-    grid-template-rows: repeat(4, minmax(0, 1fr));
-  }
-  .cat {
-    background: #d98a8a; color: #222; font-family: "Jua"; font-size: 18px; text-align: center;
-    display: flex; align-items: center; justify-content: center; white-space: pre-line;
-    border-bottom: 3px solid #bbb; border-right: 3px solid #bbb; line-height: 1.25;
-    font-size: clamp(17px, 1.9vw, 26px);
-  }
-  .cell {
-    position: relative; border-right: 3px solid #ccc; border-bottom: 3px solid #ccc;
-    padding: 8px 8px 8px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    min-height: 0; transition: background .2s;
-  }
-  .cell.has { background: #fff7e6; }
-  .cell .no {
-    position: absolute; left: 6px; top: 6px; width: clamp(30px, 2.8vw, 40px); height: clamp(30px, 2.8vw, 40px); border-radius: 50%;
-    background: #111; color: #fff; font-family: "Jua"; font-size: clamp(17px, 1.6vw, 22px); display: flex; align-items: center; justify-content: center;
-  }
-  .cell .txt {
-    font-family: "Jua"; font-size: clamp(20px, 2.25vw, 32px); text-align: center; line-height: 1.2; white-space: pre-line;
-    flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 4px 0 clamp(26px, 2.6vw, 36px); word-break: keep-all;
-  }
-  .ctrl { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
-  .ctrl button {
-    width: 40px; height: 40px; border-radius: 50%; font-size: 24px; background: #fff; border: 3px solid #333; line-height: 1;
-  }
-  .ctrl button.plus { background: #ffd166; }
-  .ctrl input {
-    width: 70px; height: 42px; font-family: "Jua"; font-size: 24px; text-align: center;
-    border: 3px solid #333; border-radius: 10px;
-  }
-  .ctrl input::-webkit-outer-spin-button, .ctrl input::-webkit-inner-spin-button { -webkit-appearance: none; }
-  .bottom { display: flex; align-items: center; gap: 12px; }
-  .bottom .info { flex: 1; font-size: 17px; color: #444; }
-  .bottom .info b { color: #c0392b; }
-  .saved { font-family: "Jua"; font-size: 18px; color: #1e8449; }
+  .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; }
 
-  /* 마감 덮개 */
-  .closedCover {
-    position: fixed; inset: 0; background: rgba(30,30,30,.72); display: none;
-    align-items: center; justify-content: center; z-index: 50;
+  /* 왼쪽: 입찰 패널 */
+  .panel {
+    background: #fff; border: 4px solid #333; border-radius: 18px; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px; gap: 14px; min-height: 0;
   }
-  .closedCover.on { display: flex; }
-  .closedCover .box {
-    background: #fff; border: 5px solid #333; border-radius: 24px; padding: 34px 50px; text-align: center;
-  }
-  .closedCover h2 { font-family: "Jua"; font-size: 44px; color: #e74c3c; margin-bottom: 10px; }
-  .closedCover p { font-size: 20px; }
+  .wait { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .wait .earth { width: clamp(110px, 18vh, 170px); height: clamp(110px, 18vh, 170px); animation: bob 3s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-10px) rotate(-4deg); } }
+  .wait h2 { font-family: "Jua"; font-size: clamp(26px, 3vw, 38px); }
+  .wait p { font-size: clamp(17px, 1.6vw, 21px); color: #555; line-height: 1.6; }
+  .wait .closedMsg { font-family: "Jua"; font-size: clamp(20px, 2vw, 26px); color: #e74c3c; }
 
-  /* 확인 창 */
+  .bidBox { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px; }
+  .bidBox.on { display: flex; }
+  .live { font-family: "Jua"; font-size: 20px; color: #fff; background: #e74c3c; padding: 4px 18px; border-radius: 20px; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .55; } }
+  .itemHead { display: flex; align-items: center; gap: 14px; }
+  .itemNo {
+    width: clamp(48px, 5vw, 64px); height: clamp(48px, 5vw, 64px); border-radius: 50%; background: #111; color: #fff;
+    font-family: "Jua"; font-size: clamp(26px, 2.8vw, 36px); display: flex; align-items: center; justify-content: center; flex: none;
+  }
+  .itemCat { font-family: "Jua"; font-size: clamp(17px, 1.6vw, 22px); color: #b55; }
+  .itemTxt { font-family: "Jua"; font-size: clamp(30px, 3.6vw, 48px); line-height: 1.15; text-align: center; white-space: pre-line; word-break: keep-all; }
+  .amountRow { display: flex; align-items: center; gap: 10px; }
+  .amountRow button {
+    width: clamp(52px, 5vw, 64px); height: clamp(52px, 5vw, 64px); border-radius: 50%; font-size: clamp(19px, 1.9vw, 24px);
+    background: #fff; border: 3px solid #333; box-shadow: 2px 2px 0 #333;
+  }
+  .amountRow button.plus { background: #ffd166; }
+  .amountRow button:active { transform: translate(2px,2px); box-shadow: none; }
+  .amountRow button:disabled { opacity: .4; }
+  #amount {
+    width: clamp(130px, 13vw, 170px); height: clamp(64px, 7vw, 84px); font-family: "Jua"; font-size: clamp(38px, 4.4vw, 56px);
+    text-align: center; border: 4px solid #333; border-radius: 16px; color: #2e86de;
+  }
+  #amount::-webkit-outer-spin-button, #amount::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .hint { font-size: 16px; color: #777; text-align: center; }
+  .hint b { color: #c0392b; }
+  .submitRow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  #submitBtn { font-size: clamp(22px, 2.2vw, 28px); padding: 12px 30px; }
+  .saved { font-family: "Jua"; font-size: clamp(17px, 1.7vw, 21px); color: #1e8449; text-align: center; min-height: 26px; }
+
+  /* 오른쪽: 진행 현황 */
+  .mini {
+    background: #fff; border: 4px solid #333; border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0;
+  }
+  .mini h3 { font-family: "Jua"; font-size: 19px; text-align: center; }
+  .mGrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .m {
+    border: 2px solid #ccc; border-radius: 10px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; font-family: "Jua"; position: relative; overflow: hidden;
+  }
+  .m .n { font-size: clamp(15px, 1.5vw, 20px); }
+  .m .t { font-size: clamp(11px, 1vw, 14px); color: #555; line-height: 1.15; white-space: pre-line; word-break: keep-all; }
+  .m.done { background: #eee; color: #999; }
+  .m.done .t { color: #aaa; }
+  .m.done::after { content: "끝"; position: absolute; right: 4px; top: 2px; font-size: 12px; color: #fff; background: #999; border-radius: 8px; padding: 0 6px; }
+  .m.open { border-color: #e74c3c; background: #fff1ec; box-shadow: 0 0 0 3px #f8b4a6; }
+  .m.open::after { content: "입찰 중"; position: absolute; right: 3px; top: 2px; font-size: 11px; color: #fff; background: #e74c3c; border-radius: 8px; padding: 0 5px; }
+
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 60; }
   .modal.on { display: flex; }
   .modal .box { background: #fff; border: 4px solid #333; border-radius: 20px; padding: 28px 36px; text-align: center; min-width: 380px; }
   .modal h3 { font-family: "Jua"; font-size: 30px; margin-bottom: 12px; }
-  .modal p { font-size: 19px; margin-bottom: 20px; line-height: 1.6; }
+  .modal p { font-size: 20px; margin-bottom: 20px; line-height: 1.6; }
   .modal .row { justify-content: center; }
 
   .toast {
-    position: fixed; left: 50%; top: 20px; transform: translateX(-50%) translateY(-120px);
+    position: fixed; left: 50%; top: 20px; transform: translateX(-50%) translateY(-140px);
     background: #1e8449; color: #fff; font-family: "Jua"; font-size: 22px; padding: 12px 28px; border-radius: 30px;
     transition: transform .35s; z-index: 70;
   }
   .toast.on { transform: translateX(-50%) translateY(0); }
+  .flash { animation: flash .8s; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(231,76,60,.8); } 100% { box-shadow: 0 0 0 26px rgba(231,76,60,0); } }
 </style>
 </head>
 <body>
@@ -148,7 +156,7 @@
 <section id="join" class="screen on">
   <div class="logo"><div class="earth" id="earth1"></div><h1>지구 사수! 4X4 실천 비밀 경매</h1></div>
 
-  <div class="card" id="roomCard">
+  <div class="card">
     <h2>① 경매방 코드 입력</h2>
     <div class="row">
       <input class="text" id="roomInput" placeholder="선생님이 알려준 코드" maxlength="30">
@@ -162,52 +170,75 @@
     <div class="teams" id="teamBtns"></div>
     <div class="msg"></div>
     <div class="rules">
-      · 모둠마다 <b>100포인트</b>를 16개 실천 항목에 나눠서 입찰해요.<br>
-      · 가장 많이 쓴 모둠이 그 항목을 가져가요. <b>최고가가 동점이면 그다음 금액을 쓴 모둠</b>이 가져가요.<br>
+      · 모둠마다 <b>100포인트</b>로 시작해요. 선생님이 실천 항목을 <b>하나씩</b> 열면 그 항목에 입찰해요.<br>
+      · 가장 많이 쓴 모둠이 가져가요. <b>최고가가 동점이면 그다음 금액을 쓴 모둠</b>이 가져가요.<br>
       · 쓴 포인트는 <b>낙찰되지 않아도 사라져요.</b> 금액은 끝까지 비밀!
     </div>
   </div>
 </section>
 
-<!-- ===== 2. 입찰 ===== -->
-<section id="bid" class="screen">
+<!-- ===== 2. 경매 ===== -->
+<section id="play" class="screen">
   <div class="top">
     <div class="earth" id="earth2"></div>
     <div class="title">비밀 입찰지</div>
     <div class="teamBadge" id="teamBadge"></div>
-    <div class="status open" id="statusPill">입찰 진행 중</div>
+    <button class="backLink" id="backBtn">모둠 바꾸기</button>
     <div class="spacer"></div>
     <div class="points">
-      <div class="lbl">남은 포인트</div>
+      <div class="lbl">우리 모둠 남은 포인트</div>
       <div class="num" id="remain">100<small> / 100</small></div>
     </div>
   </div>
 
-  <div class="board" id="board"></div>
+  <div class="main">
+    <div class="panel" id="panel">
+      <!-- 기다리는 중 -->
+      <div class="wait" id="waitBox">
+        <div class="earth" id="earth3"></div>
+        <div class="closedMsg" id="closedMsg"></div>
+        <h2 id="waitTitle">선생님이 경매 항목을 열 때까지 기다려요</h2>
+        <p id="waitText">항목이 열리면 이 화면에 바로 나타나요.<br>모둠 친구들과 어떤 실천에 포인트를 쓸지 미리 이야기해 보세요!</p>
+      </div>
+      <!-- 입찰 중 -->
+      <div class="bidBox" id="bidBox">
+        <div class="live">● 입찰 진행 중</div>
+        <div class="itemHead">
+          <div class="itemNo" id="itemNo"></div>
+          <div class="itemCat" id="itemCat"></div>
+        </div>
+        <div class="itemTxt" id="itemTxt"></div>
+        <div class="amountRow">
+          <button data-d="-10">−10</button>
+          <button data-d="-5">−5</button>
+          <button data-d="-1">−1</button>
+          <input type="number" inputmode="numeric" id="amount" min="0" value="0">
+          <button class="plus" data-d="1">+1</button>
+          <button class="plus" data-d="5">+5</button>
+          <button class="plus" data-d="10">+10</button>
+        </div>
+        <div class="hint" id="hint">0포인트면 이 항목에는 입찰하지 않아요.</div>
+        <div class="submitRow">
+          <button class="btn" id="submitBtn">🔒 이 금액으로 입찰</button>
+        </div>
+        <div class="saved" id="savedMark"></div>
+      </div>
+    </div>
 
-  <div class="bottom">
-    <button class="btn gray" id="backBtn">모둠 바꾸기</button>
-    <div class="info" id="info">포인트를 나눠 적고 <b>제출</b>을 누르세요. 마감 전까지는 다시 고쳐서 제출할 수 있어요.</div>
-    <span class="saved" id="savedMark"></span>
-    <button class="btn gray" id="clearBtn">모두 0으로</button>
-    <button class="btn" id="submitBtn">🔒 비밀 입찰 제출</button>
+    <div class="mini">
+      <h3>경매 진행 현황</h3>
+      <div class="mGrid" id="mGrid"></div>
+    </div>
   </div>
 </section>
 
-<div class="closedCover" id="closedCover">
-  <div class="box">
-    <h2>입찰 마감!</h2>
-    <p id="closedText">결과는 선생님 화면에서 하나씩 공개됩니다.</p>
-  </div>
-</div>
-
 <div class="modal" id="confirmModal">
   <div class="box">
-    <h3>이대로 제출할까요?</h3>
+    <h3>이 금액으로 입찰할까요?</h3>
     <p id="confirmText"></p>
     <div class="row">
       <button class="btn gray" id="cancelBtn">다시 보기</button>
-      <button class="btn" id="okBtn">제출하기</button>
+      <button class="btn" id="okBtn">입찰하기</button>
     </div>
   </div>
 </div>
@@ -215,35 +246,37 @@
 <div class="toast" id="toast"></div>
 
 <script>
+{
 /* ---------- 공용 도구 ---------- */
 const TEAM_COLORS = ["#e74c3c", "#f39c12", "#27ae60", "#2e86de", "#8e44ad", "#e84393"];
 const EARTH_SVG = `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><circle cx="60" cy="60" r="54" fill="#4aa8e8" stroke="#1d3557" stroke-width="4"/><path d="M22 42c8-14 22-20 30-16 6 3 2 10 8 14 7 5 4 14-4 16-9 2-10 10-18 10-9 0-18-10-16-24z" fill="#5cc96b" stroke="#1d3557" stroke-width="3"/><path d="M78 20c10 2 20 10 24 20-6 2-10-2-14 2-5 4-12 0-14-6-2-7-2-14 4-16z" fill="#5cc96b" stroke="#1d3557" stroke-width="3"/><path d="M74 84c6-6 16-6 22-2 2 8-6 18-16 20-8 2-12-10-6-18z" fill="#5cc96b" stroke="#1d3557" stroke-width="3"/><circle cx="46" cy="60" r="5" fill="#1d3557"/><circle cx="74" cy="60" r="5" fill="#1d3557"/><circle cx="47.5" cy="58" r="1.6" fill="#fff"/><circle cx="75.5" cy="58" r="1.6" fill="#fff"/><ellipse cx="38" cy="72" rx="6" ry="3.5" fill="#ff8fa3" opacity=".8"/><ellipse cx="82" cy="72" rx="6" ry="3.5" fill="#ff8fa3" opacity=".8"/><path d="M52 72q8 8 16 0" fill="none" stroke="#1d3557" stroke-width="3.5" stroke-linecap="round"/></svg>`;
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const br = s => esc(s).replace(/\n/g, "<br>");
 const teamName = n => n + "모둠";
 const teamColor = n => TEAM_COLORS[(n - 1) % TEAM_COLORS.length];
+const oneLine = s => s.replace(/\n/g, " ");
 const $ = id => document.getElementById(id);
 
-$("earth1").innerHTML = EARTH_SVG;
-$("earth2").innerHTML = EARTH_SVG;
+["earth1", "earth2", "earth3"].forEach(id => $(id).innerHTML = EARTH_SVG);
 
 const socket = io("/auction");
-let INFO = null;                 // 항목·모둠 수·포인트 (서버에서 1회 받음)
-let room = "", team = 0, isOpen = true, submittedOnce = false;
-let bids = [];
-const BUDGET = () => (INFO ? INFO.budget : 100);
+let INFO = null;
+let room = "", team = 0;
+let state = null;           // { current, items: ["idle"|"open"|"done", ...] }
+let left = 100, myBid = null, amount = 0;
+let prevCurrent = null;
 
-/* 연결이 끊겼다 다시 붙으면 자동으로 다시 입장 */
+/* ---------- 연결 ---------- */
 socket.on("connect", () => {
-  if (room && team) socket.emit("stu:join", { room, team }, res => {
-    if (res && res.ok) { isOpen = res.open; applyOpenState(); }
-  });
+  if (room && team) socket.emit("stu:join", { room, team }, res => { if (res && res.ok) applyMe(res); });
 });
 socket.on("disconnect", () => toast("연결이 잠시 끊겼어요. 다시 연결 중…", true));
-socket.on("state", s => { isOpen = !!s.open; applyOpenState(); });
+socket.on("state", s => {
+  if (!team) return;
+  // 항목이 열리거나 마감되면 내 남은 포인트·내 입찰을 다시 받아요
+  socket.emit("stu:me", { room, team }, res => { if (res && res.ok) applyMe(res); });
+});
 
 /* ---------- 입장 ---------- */
-$("roomInput").value = localStorage.getItem("sa_room") || "";
+try { $("roomInput").value = localStorage.getItem("sa_room") || ""; } catch (e) {}
 $("roomInput").addEventListener("keydown", e => { if (e.key === "Enter") enterRoom(); });
 $("roomBtn").onclick = enterRoom;
 
@@ -255,169 +288,141 @@ function enterRoom() {
     if (err) { $("roomMsg").textContent = "서버 연결이 느려요. 잠시 후 다시 눌러 주세요."; return; }
     if (!res.ok) { $("roomMsg").textContent = res.msg; return; }
     room = res.room; INFO = res.info;
-    localStorage.setItem("sa_room", r);
+    try { localStorage.setItem("sa_room", r); } catch (e) {}
     $("roomMsg").textContent = "";
-    drawTeamButtons();
+    $("teamBtns").innerHTML = "";
+    for (let t = 1; t <= INFO.teams; t++) {
+      const b = document.createElement("button");
+      b.textContent = teamName(t);
+      b.style.background = teamColor(t);
+      b.onclick = () => startTeam(t);
+      $("teamBtns").appendChild(b);
+    }
     $("teamCard").style.display = "";
   });
 }
 
-function drawTeamButtons() {
-  $("teamBtns").innerHTML = "";
-  for (let t = 1; t <= INFO.teams; t++) {
-    const b = document.createElement("button");
-    b.textContent = teamName(t);
-    b.style.background = teamColor(t);
-    b.onclick = () => startBid(t);
-    $("teamBtns").appendChild(b);
-  }
-}
-
-/* ---------- 입찰 시작 ---------- */
-function startBid(t) {
+function startTeam(t) {
   socket.timeout(8000).emit("stu:join", { room, team: t }, (err, res) => {
     if (err || !res.ok) { toast((res && res.msg) || "입장 실패. 다시 눌러 주세요.", true); return; }
-    team = t;
-    isOpen = res.open;
-    submittedOnce = !!res.myBid;
-    bids = loadDraft() || (res.myBid ? res.myBid.slice() : new Array(INFO.items.length).fill(0));
+    team = t; INFO = res.info;
     $("teamBadge").textContent = teamName(t);
     $("teamBadge").style.background = teamColor(t);
-    $("savedMark").textContent = submittedOnce ? "✔ 제출됨" : "";
-    drawBoard();
-    applyOpenState();
+    prevCurrent = res.state.current;
+    applyMe(res, true);
     $("join").classList.remove("on");
-    $("bid").classList.add("on");
+    $("play").classList.add("on");
   });
 }
 
-function drawBoard() {
-  const bd = $("board");
-  bd.innerHTML = "";
-  for (let r = 0; r < 4; r++) {
-    const c = document.createElement("div");
-    c.className = "cat"; c.textContent = INFO.categories[r];
-    bd.appendChild(c);
-    for (let k = 0; k < 4; k++) {
-      const i = r * 4 + k;
-      const cell = document.createElement("div");
-      cell.className = "cell"; cell.id = "cell" + i;
-      cell.innerHTML = `
-        <div class="no">${i + 1}</div>
-        <div class="txt">${br(INFO.items[i])}</div>
-        <div class="ctrl">
-          <button class="minus" data-i="${i}" data-d="-1">−</button>
-          <input type="number" inputmode="numeric" min="0" max="${BUDGET()}" id="in${i}" value="${bids[i]}">
-          <button class="plus" data-i="${i}" data-d="1">+</button>
-        </div>`;
-      bd.appendChild(cell);
-    }
+/* ---------- 서버에서 받은 내 정보 반영 ---------- */
+function applyMe(res, first) {
+  const before = state ? state.current : prevCurrent;
+  state = res.state; left = res.left; myBid = res.myBid;
+  const cur = state.current;
+
+  if (cur !== null && (first || before !== cur)) {
+    amount = myBid !== null ? myBid : 0;          // 새 항목이 열리면 입력칸 초기화
+    $("panel").classList.remove("flash"); void $("panel").offsetWidth; $("panel").classList.add("flash");
   }
-  bd.querySelectorAll(".ctrl button").forEach(btn => {
-    let timer = null, rep = null;
-    const step = () => changeBid(+btn.dataset.i, +btn.dataset.d);
-    const stop = () => { clearTimeout(timer); clearInterval(rep); };
-    btn.addEventListener("pointerdown", e => {
-      e.preventDefault(); step();
-      timer = setTimeout(() => { rep = setInterval(step, 70); }, 400);   // 꾹 누르면 빠르게
-    });
-    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => btn.addEventListener(ev, stop));
+  if (cur === null && before !== null && before !== undefined && !first) {
+    $("closedMsg").textContent = state.items[before] === "done"
+      ? `${before + 1}번 입찰 마감! 결과는 TV에서 확인해요`
+      : `${before + 1}번 입찰이 취소됐어요. 쓴 포인트는 그대로예요`;
+  }
+  if (first && cur === null) $("closedMsg").textContent = "";
+  draw();
+}
+
+function draw() {
+  $("remain").innerHTML = `${left}<small> / ${INFO.budget}</small>`;
+  const cur = state.current;
+  $("waitBox").style.display = cur === null ? "" : "none";
+  $("bidBox").classList.toggle("on", cur !== null);
+  if (cur === null) {
+    const doneCnt = state.items.filter(s => s === "done").length;
+    if (doneCnt === INFO.items.length) {
+      $("waitTitle").textContent = "경매가 모두 끝났어요!";
+      $("waitText").innerHTML = "TV에서 우리 모둠이 가져간 실천을 확인해요.";
+    } else {
+      $("waitTitle").textContent = "선생님이 다음 항목을 열 때까지 기다려요";
+      $("waitText").innerHTML = "항목이 열리면 이 화면에 바로 나타나요.<br>남은 포인트를 어디에 쓸지 모둠 친구들과 이야기해 보세요!";
+    }
+  } else {
+    $("itemNo").textContent = cur + 1;
+    $("itemCat").textContent = oneLine(INFO.categories[Math.floor(cur / 4)]);
+    $("itemTxt").textContent = INFO.items[cur];
+    $("amount").max = left;
+    if (amount > left) amount = left;
+    $("amount").value = amount;
+    updateBidUI();
+  }
+  // 진행 현황
+  $("mGrid").innerHTML = INFO.items.map((txt, i) => {
+    const st = state.items[i];
+    return `<div class="m ${st === "idle" ? "" : st}"><div class="n">${i + 1}</div><div class="t"></div></div>`;
+  }).join("");
+  [...$("mGrid").children].forEach((el, i) => el.querySelector(".t").textContent = INFO.items[i]);
+}
+
+function updateBidUI() {
+  $("savedMark").textContent = myBid !== null
+    ? `✔ ${myBid}포인트로 입찰했어요. 마감 전까지 다시 고칠 수 있어요.`
+    : "";
+  $("hint").innerHTML = amount === 0
+    ? "0포인트면 이 항목에는 입찰하지 않아요."
+    : `입찰하면 마감 뒤 남은 포인트는 <b>${left - amount}</b>이 돼요. (낙찰 안 돼도 빠져요)`;
+  document.querySelectorAll(".amountRow button").forEach(b => {
+    const d = +b.dataset.d;
+    b.disabled = d < 0 ? amount <= 0 : amount >= left;
   });
-  bd.querySelectorAll(".ctrl input").forEach(inp => {
-    inp.addEventListener("input", () => {
-      const i = +inp.id.slice(2);
-      let v = parseInt(inp.value, 10);
-      if (!Number.isFinite(v) || v < 0) v = 0;
-      if (v > BUDGET()) v = BUDGET();
-      bids[i] = v;
-      updateSum();
-    });
-    inp.addEventListener("blur", () => { inp.value = bids[+inp.id.slice(2)]; });
-    inp.addEventListener("focus", () => inp.select());
+  $("submitBtn").textContent = myBid !== null ? "🔒 이 금액으로 다시 입찰" : "🔒 이 금액으로 입찰";
+}
+
+/* ---------- 금액 조절 ---------- */
+document.querySelectorAll(".amountRow button").forEach(b => {
+  b.addEventListener("click", () => {
+    amount = Math.max(0, Math.min(left, amount + Number(b.dataset.d)));
+    $("amount").value = amount;
+    updateBidUI();
   });
-}
+});
+$("amount").addEventListener("input", () => {
+  let v = parseInt($("amount").value, 10);
+  if (!Number.isFinite(v) || v < 0) v = 0;
+  if (v > left) v = left;
+  amount = v;
+  if (String(v) !== $("amount").value) $("amount").value = v;
+  updateBidUI();
+});
+$("amount").addEventListener("blur", () => { $("amount").value = amount; });
+$("amount").addEventListener("focus", () => $("amount").select());
 
-function changeBid(i, d) {
-  if (!isOpen) return;
-  const used = bids.reduce((a, b) => a + b, 0);
-  if (d > 0 && used >= BUDGET()) return;
-  bids[i] = Math.max(0, Math.min(BUDGET(), bids[i] + d));
-  $("in" + i).value = bids[i];
-  updateSum();
-}
-
-function updateSum() {
-  if (!INFO || !team) return;
-  const used = bids.reduce((a, b) => a + b, 0);
-  const left = BUDGET() - used;
-  const el = $("remain");
-  el.innerHTML = `${left}<small> / ${BUDGET()}</small>`;
-  el.classList.toggle("over", left < 0);
-  bids.forEach((v, i) => { const c = $("cell" + i); if (c) c.classList.toggle("has", v > 0); });
-  $("submitBtn").disabled = left < 0 || !isOpen;
-  $("info").innerHTML = left < 0
-    ? `<b>${-left}포인트 초과!</b> ${BUDGET()}포인트 안에서만 입찰할 수 있어요.`
-    : `포인트를 나눠 적고 <b>제출</b>을 누르세요. 마감 전까지는 다시 고쳐서 제출할 수 있어요.`;
-  saveDraft();
-}
-
-function applyOpenState() {
-  if (!team) return;
-  $("statusPill").textContent = isOpen ? "입찰 진행 중" : "입찰 마감";
-  $("statusPill").className = "status " + (isOpen ? "open" : "closed");
-  document.querySelectorAll(".ctrl input, .ctrl button").forEach(x => x.disabled = !isOpen);
-  $("closedText").innerHTML = submittedOnce
-    ? "우리 모둠 입찰은 잘 제출되었어요.<br>결과는 선생님 화면에서 하나씩 공개됩니다."
-    : "제출하지 못했다면 선생님께 말씀드리세요.<br>결과는 선생님 화면에서 하나씩 공개됩니다.";
-  $("closedCover").classList.toggle("on", !isOpen);
-  updateSum();
-}
-
-/* ---------- 제출 ---------- */
+/* ---------- 입찰 ---------- */
 $("submitBtn").onclick = () => {
-  const used = bids.reduce((a, b) => a + b, 0);
-  const cnt = bids.filter(v => v > 0).length;
-  $("confirmText").innerHTML = `${cnt}개 항목에 총 <b>${used}포인트</b>를 입찰합니다.<br>` +
-    (used < BUDGET() ? `남은 ${BUDGET() - used}포인트는 쓰지 않아요.<br>` : "") +
-    `<span style="color:#888;font-size:16px">마감 전에는 다시 고쳐서 제출할 수 있어요.</span>`;
+  if (state.current === null) return;
+  $("confirmText").innerHTML = `<b>${state.current + 1}번 ${oneLine(INFO.items[state.current])}</b><br>` +
+    (amount === 0 ? "0포인트 (입찰하지 않음)" : `<span style="font-size:34px;font-family:Jua;color:#2e86de">${amount}포인트</span>`);
   $("confirmModal").classList.add("on");
 };
 $("cancelBtn").onclick = () => $("confirmModal").classList.remove("on");
 $("okBtn").onclick = () => {
   $("confirmModal").classList.remove("on");
-  if (!isOpen) return;
-  socket.timeout(8000).emit("stu:bid", { room, team, b: bids.slice() }, (err, res) => {
-    if (err) { toast("제출 실패… 다시 눌러 주세요", true); return; }
+  if (state.current === null) return;
+  socket.timeout(8000).emit("stu:bid", { room, team, idx: state.current, amount }, (err, res) => {
+    if (err) { toast("입찰 실패… 다시 눌러 주세요", true); return; }
     if (!res.ok) { toast(res.msg, true); return; }
-    submittedOnce = true;
-    $("savedMark").textContent = "✔ 제출됨";
-    toast("제출 완료! 금액은 비밀로 지켜져요 🤫");
+    myBid = res.amount;
+    updateBidUI();
+    toast(`${res.amount}포인트 입찰 완료! 금액은 비밀이에요 🤫`);
   });
 };
 
-$("clearBtn").onclick = () => {
-  if (!isOpen) return;
-  bids = bids.map(() => 0);
-  bids.forEach((v, i) => $("in" + i).value = 0);
-  updateSum();
-};
-
 $("backBtn").onclick = () => {
-  team = 0; submittedOnce = false;
-  $("closedCover").classList.remove("on");
-  $("bid").classList.remove("on");
+  team = 0; state = null;
+  $("play").classList.remove("on");
   $("join").classList.add("on");
 };
-
-/* ---------- 기기 임시 저장 (새로고침 대비) ---------- */
-function draftKey() { return "sa_draft_" + room + "_" + team; }
-function saveDraft() { try { localStorage.setItem(draftKey(), JSON.stringify(bids)); } catch (e) {} }
-function loadDraft() {
-  try {
-    const v = JSON.parse(localStorage.getItem(draftKey()));
-    return Array.isArray(v) && v.length === INFO.items.length ? v.map(x => Math.max(0, parseInt(x, 10) || 0)) : null;
-  } catch (e) { return null; }
-}
 
 function toast(t, bad) {
   const el = $("toast");
@@ -426,7 +431,7 @@ function toast(t, bad) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => el.classList.remove("on"), 2200);
 }
-
+}
 </script>
 </body>
 </html>
