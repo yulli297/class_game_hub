@@ -268,7 +268,7 @@ let prevCurrent = null;
 socket.on("connect", () => {
   if (room && team) socket.emit("stu:join", { room, team }, res => { if (res && res.ok) applyMe(res); });
 });
-socket.on("disconnect", () => toast("연결이 잠시 끊겼어요. 다시 연결 중…", true));
+socket.on("disconnect", () => { if (!idleOff) toast("연결이 잠시 끊겼어요. 다시 연결 중…", true); });
 socket.on("state", s => {
   if (!team) return;
   // 항목이 열리거나 마감되면 내 남은 포인트·내 입찰을 다시 받아요
@@ -432,6 +432,24 @@ function toast(t, bad) {
   toast._t = setTimeout(() => el.classList.remove("on"), 2200);
 }
 }
+
+// ---------- 15분 동안 아무것도 누르지 않으면 연결을 쉬어요 (입찰 중인 항목이 있을 때는 제외). 화면을 누르면 다시 연결 ----------
+const IDLE_MS = 15 * 60 * 1000;
+let idleLast = Date.now(), idleOff = false;
+const idleBox = document.createElement('div');
+idleBox.style.cssText = 'display:none;position:fixed;inset:0;z-index:9999;background:rgba(10,8,6,.9);color:#f3ead8;align-items:center;justify-content:center;text-align:center;font-size:24px;line-height:1.7;font-family:inherit';
+idleBox.innerHTML = '오래 쓰지 않아서 서버 연결을 쉬고 있어요.<br>화면을 누르면 다시 연결돼요.';
+document.body.appendChild(idleBox);
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => {
+  idleLast = Date.now();
+  if (idleOff) { idleOff = false; idleBox.style.display = 'none'; socket.connect(); }
+}, true));
+setInterval(() => {
+  if (idleOff) return;
+  if (state && state.current !== null) { idleLast = Date.now(); return; }
+  if (Date.now() - idleLast < IDLE_MS) return;
+  idleOff = true; idleBox.style.display = 'flex'; socket.disconnect();
+}, 30000);
 </script>
 </body>
 </html>

@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>동물 탐정 라이어 게임 - 모둠</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<script src="/socket.io/socket.io.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body { font-family: "Gowun Dodum", sans-serif; background: #17130f; color: #f3ead8; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  button, input { font-family: "Jua", sans-serif; }
+  button { cursor: pointer; border: none; }
+  .view { display: none; height: 100%; }
+  .view.on { display: flex; }
+  .gold { color: #F2C14E; }
+  .muted { color: #a89c86; }
+  .btn { font-size: 22px; padding: 12px 26px; border-radius: 14px; background: #C9A227; color: #2a1f0e; border: 2px solid #f2d27a; }
+  .btn:active { transform: translateY(2px); }
+  .btn:disabled { opacity: .35; }
+  .btn.ghost { background: transparent; color: #f3ead8; border-color: #6b6255; }
+
+  /* 입장 */
+  #join { flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; background: radial-gradient(ellipse at 50% 30%, #3a2c1c, #120e0b 70%); }
+  #join h1 { font-family: "Jua"; font-size: 44px; color: #F2C14E; letter-spacing: 2px; text-shadow: 0 3px 12px #000; }
+  #join .sub { font-size: 18px; color: #c9bfae; margin-top: -12px; }
+  .codeRow { display: flex; gap: 12px; }
+  .codeRow input { font-size: 30px; width: 260px; text-align: center; padding: 10px; border-radius: 12px; border: 2px solid #C9A227; background: #241c14; color: #fff; }
+  .teamPick { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; max-width: 980px; width: 100%; }
+  .tp { background: #241c14; border: 3px solid #4a3f31; border-radius: 16px; padding: 8px 6px 12px; color: #f3ead8; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+  .tp img { width: 100%; max-width: 120px; aspect-ratio: 1; object-fit: contain; }
+  .tp b { font-family: "Jua"; font-size: 22px; }
+  .tp small { font-size: 14px; color: #c9bfae; }
+  .tp .on { position: absolute; top: 8px; right: 8px; font-size: 12px; background: #1D9E75; color: #fff; padding: 2px 7px; border-radius: 10px; }
+  .msg { min-height: 26px; font-size: 18px; color: #F09595; font-family: "Jua"; }
+
+  /* 게임 */
+  #game { flex-direction: column; }
+  .top { display: flex; align-items: center; gap: 14px; padding: 10px 18px; background: #0e0b08; border-bottom: 2px solid #3a3025; flex: none; }
+  .top img { width: 52px; height: 52px; object-fit: contain; }
+  .top .who { font-family: "Jua"; font-size: 24px; }
+  .top .info { font-size: 17px; color: #c9bfae; margin-left: 8px; }
+  .top .score { margin-left: auto; font-family: "Jua"; font-size: 22px; color: #F2C14E; }
+  .top .dot { width: 12px; height: 12px; border-radius: 50%; background: #1D9E75; }
+  .top .dot.off { background: #E24B4A; }
+  .top .change { font-size: 14px; padding: 6px 10px; border-radius: 8px; background: transparent; color: #a89c86; border: 1px solid #4a3f31; }
+  .main { flex: 1; display: flex; gap: 16px; padding: 16px; min-height: 0; }
+  .left { width: 42%; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .right { flex: 1; background: #1f1913; border: 2px solid #3a3025; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; min-height: 0; }
+  .panel { background: #241c14; border: 2px solid #4a3f31; border-radius: 16px; padding: 16px 18px; }
+  .phaseTitle { font-family: "Jua"; font-size: 26px; color: #F2C14E; }
+  .phaseText { font-size: 18px; line-height: 1.55; margin-top: 6px; }
+
+  /* 제시어 카드 (누르고 있을 때만) */
+  .wcard { position: relative; border-radius: 16px; background: #5a1a1f; border: 3px solid #C9A227; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; touch-action: none; }
+  .wcard .q { font-family: Georgia, serif; font-size: 56px; color: #C9A227; line-height: 1; }
+  .wcard .tip { font-size: 16px; color: #f3d9a8; font-family: "Jua"; }
+  .wcard .word { display: none; font-family: "Jua"; font-size: 34px; color: #2a1f0e; }
+  .wcard .tlabel { display: none; font-size: 14px; color: #6b5a3a; }
+  .wcard.show { background: #F3EAD8; }
+  .wcard.show .q, .wcard.show .tip { display: none; }
+  .wcard.show .word, .wcard.show .tlabel { display: block; }
+  .wcard.big { flex: 1; min-height: 220px; }
+  .wcard.small { height: 110px; flex: none; }
+  .wcard.small .q { font-size: 34px; }
+
+  /* 타이머 */
+  .timer { display: flex; align-items: center; gap: 10px; }
+  .timer .bar { flex: 1; height: 14px; background: #3a3025; border-radius: 8px; overflow: hidden; }
+  .timer .fill { height: 100%; background: #F2C14E; width: 100%; transition: width .25s linear; }
+  .timer .fill.warn { background: #E24B4A; }
+  .timer b { font-family: "Jua"; font-size: 24px; width: 56px; text-align: right; }
+
+  /* 힌트 입력 */
+  .hintBox { display: flex; flex-direction: column; gap: 10px; }
+  .hintBox input { font-size: 24px; padding: 12px 14px; border-radius: 12px; border: 2px solid #6b6255; background: #120e0b; color: #fff; width: 100%; font-family: "Gowun Dodum"; }
+  .hintBox input:focus { outline: none; border-color: #F2C14E; }
+  .hintBox .row { display: flex; align-items: center; gap: 10px; }
+  .hintBox .cnt { font-size: 15px; color: #a89c86; margin-right: auto; }
+  .myTurn { border-color: #F2C14E !important; box-shadow: 0 0 0 3px rgba(242,193,78,.25); }
+
+  /* 힌트판 */
+  .board h3 { font-family: "Jua"; font-size: 22px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+  .board h3 small { font-family: "Gowun Dodum"; font-size: 15px; color: #a89c86; }
+  .rows { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .hrow { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 8px; align-items: stretch; }
+  .hrow .tm { display: flex; align-items: center; gap: 6px; font-family: "Jua"; font-size: 18px; }
+  .hrow .tm img { width: 38px; height: 38px; object-fit: contain; }
+  .hrow .h { background: #2a221a; border-radius: 10px; padding: 8px 10px; font-size: 18px; min-height: 44px; display: flex; align-items: center; line-height: 1.3; word-break: keep-all; }
+  .hrow .h.empty { color: #5d5244; }
+  .hrow .h.sys { color: #a89c86; font-size: 15px; }
+  .hrow .h.now { outline: 2px solid #F2C14E; color: #F2C14E; font-size: 15px; }
+  .hrow.out { opacity: .45; }
+  .hrow.me .tm { color: #F2C14E; }
+
+  /* 투표 */
+  .votes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .vbtn { background: #241c14; border: 3px solid #4a3f31; border-radius: 14px; padding: 6px; color: #f3ead8; display: flex; flex-direction: column; align-items: center; font-family: "Jua"; font-size: 18px; }
+  .vbtn img { width: 76px; height: 76px; object-fit: contain; }
+  .vbtn.picked { border-color: #F2C14E; background: #3a2c14; }
+
+  /* 결과 */
+  .scoreList { display: flex; flex-direction: column; gap: 6px; }
+  .sl { display: flex; align-items: center; gap: 10px; font-family: "Jua"; font-size: 20px; background: #2a221a; border-radius: 10px; padding: 6px 12px; }
+  .sl img { width: 36px; height: 36px; object-fit: contain; }
+  .sl .pt { margin-left: auto; color: #F2C14E; }
+  .sl .gain { color: #9FE1CB; font-size: 16px; }
+  .words { display: flex; gap: 12px; margin-top: 10px; }
+  .words div { flex: 1; background: #F3EAD8; color: #2a1f0e; border-radius: 12px; padding: 10px; text-align: center; }
+  .words small { display: block; font-size: 14px; color: #6b5a3a; }
+  .words b { font-family: "Jua"; font-size: 28px; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .overlay.on { display: flex; }
+  .dialog { background: #241c14; border: 3px solid #C9A227; border-radius: 18px; padding: 26px 30px; text-align: center; max-width: 520px; }
+  .dialog p { font-size: 22px; margin-bottom: 20px; line-height: 1.5; font-family: "Jua"; }
+  .dialog .btns { display: flex; gap: 12px; justify-content: center; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #E24B4A; color: #fff; font-family: "Jua"; font-size: 20px; padding: 12px 24px; border-radius: 14px; display: none; z-index: 20; }
+  .toast.ok { background: #1D9E75; }
+</style>
+</head>
+<body>
+
+<!-- 입장 -->
+<div id="join" class="view on">
+  <h1>🔍 동물 탐정 라이어 게임</h1>
+  <div class="sub">선생님이 알려 준 방 코드를 넣고, 우리 모둠을 골라요</div>
+  <div class="codeRow"><input id="code" placeholder="방 코드" maxlength="20" autocomplete="off"><button class="btn" id="checkBtn">확인</button></div>
+  <div class="teamPick" id="teamPick" style="display:none"></div>
+  <div class="msg" id="joinMsg"></div>
+</div>
+
+<!-- 게임 -->
+<div id="game" class="view">
+  <div class="top">
+    <img id="meImg" alt="">
+    <div class="who" id="meName"></div>
+    <div class="dot" id="dot"></div>
+    <div class="info" id="info"></div>
+    <div class="score" id="myScore"></div>
+    <button class="change" id="changeBtn">모둠 바꾸기</button>
+  </div>
+  <div class="main">
+    <div class="left" id="left"></div>
+    <div class="right board" id="right"></div>
+  </div>
+</div>
+
+<div class="overlay" id="confirm"><div class="dialog"><p id="confirmText"></p><div class="btns"><button class="btn ghost" id="noBtn">취소</button><button class="btn" id="yesBtn">투표하기</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TEAMS = [null,
+  { key: 'corgi', name: '웰시코기 탐정', color: '#4A7FC1' },
+  { key: 'ragdoll', name: '렉돌 탐정', color: '#D0453B' },
+  { key: 'rabbit', name: '토끼 탐정', color: '#7F67B3' },
+  { key: 'duck', name: '오리 탐정', color: '#1D9E8A' },
+  { key: 'redpanda', name: '랫서판다 탐정', color: '#D9A62E' },
+  { key: 'fox', name: '여우 탐정', color: '#E07A9A' },
+];
+const img = t => `img/${TEAMS[t].key}.webp`;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const socket = io('/liar');
+let ROOM = '', TEAM = 0, S = null, offset = 0, draft = '', guessDraft = '', lastKey = '';
+
+function toast(m, good) { const t = $('toast'); t.textContent = m; t.className = 'toast' + (good ? ' ok' : ''); t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2600); }
+function show(id) { document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === id)); }
+
+/* ---------- 입장 ---------- */
+const qs = new URLSearchParams(location.search);
+$('code').value = qs.get('c') || localStorage.getItem('liar_room') || '';
+$('checkBtn').onclick = check;
+$('code').onkeydown = e => { if (e.key === 'Enter') check(); };
+function check() {
+  const room = $('code').value.trim();
+  if (!room) return $('joinMsg').textContent = '방 코드를 입력하세요.';
+  socket.emit('pad:check', { room }, res => {
+    if (!res.ok) { $('joinMsg').textContent = res.msg; $('teamPick').style.display = 'none'; return; }
+    $('joinMsg').textContent = '';
+    ROOM = res.room;
+    const tp = $('teamPick'); tp.style.display = 'grid';
+    tp.innerHTML = [1, 2, 3, 4, 5, 6].map(t => `<button class="tp" data-t="${t}" style="border-color:${TEAMS[t].color}">${res.connected.includes(t) ? '<span class="on">접속 중</span>' : ''}
+      <img src="${img(t)}" alt=""><b>${t}모둠</b><small>${TEAMS[t].name}</small></button>`).join('');
+    tp.querySelectorAll('.tp').forEach(b => b.onclick = () => join(Number(b.dataset.t)));
+  });
+}
+function join(t, silent) {
+  socket.emit('pad:join', { room: ROOM, team: t }, res => {
+    if (!res.ok) { if (!silent) $('joinMsg').textContent = res.msg; else show('join'); return; }
+    TEAM = t; localStorage.setItem('liar_room', ROOM); localStorage.setItem('liar_team', t);
+    $('meImg').src = img(t); $('meName').textContent = `${t}모둠 · ${TEAMS[t].name}`;
+    show('game');
+  });
+}
+$('changeBtn').onclick = () => { localStorage.removeItem('liar_team'); TEAM = 0; S = null; show('join'); check(); };
+socket.on('connect', () => {
+  $('dot').classList.remove('off');
+  const r = localStorage.getItem('liar_room'), t = Number(localStorage.getItem('liar_team'));
+  if (r && t && (TEAM || !qs.get('c') || qs.get('c') === r)) { ROOM = r; join(t, true); }
+});
+socket.on('disconnect', () => $('dot').classList.add('off'));   // (오래 안 써서 쉬는 중이면 아래 안내가 덮어요)
+
+/* ---------- 상태 ---------- */
+socket.on('state', s => { S = s; offset = s.serverNow - Date.now(); render(); });
+function remainMs() {
+  if (!S) return 0;
+  if (S.paused) return S.remaining;
+  if (!S.deadline) return 0;
+  return Math.max(0, S.deadline - (Date.now() + offset));
+}
+function timerHtml(total) { return `<div class="timer"><div class="bar"><div class="fill" id="tfill" data-total="${total}"></div></div><b id="tnum"></b></div>`; }
+setInterval(tick, 250);
+function tick() {
+  const f = $('tfill'), n = $('tnum'); if (!f || !n) return;
+  const ms = remainMs(), total = Number(f.dataset.total) * 1000;
+  const shown = Math.min(ms, total);
+  f.style.width = Math.max(0, Math.min(100, shown / total * 100)) + '%';
+  f.classList.toggle('warn', shown <= 10000);
+  n.textContent = S && S.paused ? '멈춤' : (S && S.deadline ? Math.ceil(shown / 1000) : '');
+}
+
+function wordCard(size) {
+  const me = S.me;
+  return `<div class="wcard ${size}" id="wcard"><div class="q">?</div><div class="tip">누르고 있는 동안 제시어가 보여요</div>
+    <div class="tlabel">주제: ${esc(S.topic)}</div><div class="word">${esc(me.word)}</div></div>`;
+}
+function bindCard() {
+  const c = $('wcard'); if (!c) return;
+  const on = e => { e.preventDefault(); c.classList.add('show'); }, off = () => c.classList.remove('show');
+  c.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => c.addEventListener(ev, off));
+  c.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+function boardHtml() {
+  if (!S.order) return `<h3>힌트판</h3><div class="rows"><div class="muted" style="font-size:18px;margin-top:20px">판이 시작되면 모둠들의 힌트가 여기에 모여요.</div></div>`;
+  const cell = (t, lap) => {
+    const h = S.hints.find(x => x.team === t && x.lap === lap);
+    if (h) {
+      if (h.status === 'ok') return `<div class="h">${esc(h.text)}</div>`;
+      if (h.status === 'timeout') return `<div class="h sys">시간 초과</div>`;
+      if (h.status === 'out') return `<div class="h sys">제시어를 말해 탈락</div>`;
+      return `<div class="h sys">(가려진 힌트)</div>`;
+    }
+    if (S.turn && S.turn.team === t && S.turn.lap === lap && !S.turn.done) return `<div class="h now">지금 입력 중…</div>`;
+    return `<div class="h empty">·</div>`;
+  };
+  return `<h3>힌트판 <small>${S.phase === 'hint' && S.turn ? `${S.turn.lap}바퀴째` : ''}</small></h3><div class="rows">` +
+    S.order.map(t => `<div class="hrow ${S.eliminated.includes(t) ? 'out' : ''} ${t === TEAM ? 'me' : ''}">
+      <div class="tm"><img src="${img(t)}" alt="">${t}모둠</div>${cell(t, 1)}${cell(t, 2)}</div>`).join('') + `</div>`;
+}
+
+function scoreHtml(gains) {
+  const order = [1, 2, 3, 4, 5, 6].filter(t => S.connected.includes(t) || S.scores[t] > 0 || (S.participants || []).includes(t));
+  order.sort((a, b) => S.scores[b] - S.scores[a]);
+  return `<div class="scoreList">` + order.map(t => `<div class="sl" style="${t === TEAM ? 'outline:2px solid #F2C14E' : ''}"><img src="${img(t)}" alt="">${t}모둠
+    ${gains && gains[t] ? `<span class="gain">+${gains[t]}</span>` : ''}<span class="pt">${S.scores[t]}점</span></div>`).join('') + `</div>`;
+}
+
+function render() {
+  if (!S || !TEAM) return;
+  const me = S.me || {};
+  $('myScore').textContent = `${S.scores[TEAM]}점`;
+  $('info').textContent = S.roundNo && S.phase !== 'lobby' && S.phase !== 'final' ? `${S.roundNo} / ${S.rounds}판 · 주제: ${S.topic || ''}` : '';
+  const L = $('left'), Rt = $('right');
+  // 입력 중인 글은 화면을 다시 그려도 지워지지 않게
+  const inp = $('hintIn'); if (inp) draft = inp.value;
+  const gin = $('guessIn'); if (gin) guessDraft = gin.value;
+  const focused = document.activeElement && document.activeElement.id;
+  const ph = S.phase;
+  let left = '';
+  if (ph === 'lobby') left = `<div class="panel"><div class="phaseTitle">준비 완료!</div><div class="phaseText">선생님이 게임을 시작할 때까지 기다려요.<br>지금 들어온 모둠: ${S.connected.map(t => t + '모둠').join(', ')}</div></div>`;
+  else if (!me.inRound && ph !== 'final') left = `<div class="panel"><div class="phaseTitle">이번 판은 구경해요</div><div class="phaseText">판이 시작된 뒤에 들어왔어요. 다음 판부터 함께해요.</div></div>`;
+  else if (ph === 'word') left = `<div class="panel"><div class="phaseTitle">제시어를 확인하세요</div><div class="phaseText">모둠 친구들끼리만 몰래 보세요. 다른 모둠이 보지 않게 조심!</div></div>${wordCard('big')}`;
+  else if (ph === 'hint') {
+    const mine = S.turn && S.turn.team === TEAM && !S.turn.done && !me.out;
+    const who = S.turn ? (S.turn.done ? '다음 차례 준비 중' : `${S.turn.team}모둠 차례 (${S.turn.lap}바퀴째)`) : '';
+    left = `${wordCard('small')}<div class="panel ${mine ? 'myTurn' : ''}"><div class="phaseTitle">${me.out ? '우리 모둠은 탈락했어요' : (mine ? '우리 모둠 차례예요!' : esc(who))}</div>
+      <div class="phaseText" style="margin-bottom:10px">${me.out ? '제시어를 그대로 말해서 이번 판은 힌트와 투표에 참여할 수 없어요.' : '제시어를 직접 말하면 탈락! 다른 모둠 힌트와 겹치지 않게 써요.'}</div>
+      ${timerHtml(S.config.hintSec)}
+      ${me.out ? '' : `<div class="hintBox" style="margin-top:12px"><input id="hintIn" maxlength="${S.config.hintMax}" placeholder="힌트를 미리 생각해서 써 두세요" autocomplete="off">
+      <div class="row"><span class="cnt" id="hintCnt"></span><button class="btn" id="hintBtn" ${mine && !S.paused ? '' : 'disabled'}>힌트 내기</button></div></div>`}</div>`;
+  } else if (ph === 'vote' || ph === 'revote') {
+    const v = S.vote;
+    const title = ph === 'revote' ? '재투표! 동점 모둠 중에서 골라요' : '라이어 모둠은 누구일까요?';
+    let body;
+    if (!me.canVote) body = `<div class="phaseText">${me.out ? '탈락한 모둠은 투표할 수 없어요.' : '우리 모둠은 동점이라 이번 재투표에 참여하지 않아요.'}</div>`;
+    else if (me.myVote) body = `<div class="phaseText">✔ ${me.myVote}모둠에 투표했어요. 결과를 기다려요.</div>`;
+    else body = `<div class="votes">` + v.candidates.filter(t => t !== TEAM).map(t => `<button class="vbtn" data-t="${t}"><img src="${img(t)}" alt="">${t}모둠</button>`).join('') + `</div>`;
+    left = `<div class="panel"><div class="phaseTitle">${title}</div><div style="margin:10px 0">${timerHtml(40)}</div>${body}
+      <div class="phaseText muted" style="font-size:15px">투표한 모둠 ${v.count} / ${v.voters.length} · 한 번 고르면 바꿀 수 없어요</div></div>`;
+  } else if (ph === 'defense') {
+    const d = S.defense;
+    left = `<div class="panel"><div class="phaseTitle">동점! 마지막 변론</div><div class="phaseText">${d.team === TEAM ? '<b class="gold">우리 모둠 변론 차례예요!</b> 라이어가 아닌 이유를 말로 설명해요.' : `${d.team}모둠이 변론하고 있어요. 잘 들어 보세요.`}</div>
+      <div style="margin-top:12px">${timerHtml(30)}</div><div class="phaseText muted" style="font-size:15px;margin-top:8px">동점 모둠: ${S.tied.map(t => t + '모둠').join(', ')}</div></div>`;
+  } else if (ph === 'reveal') {
+    left = `<div class="panel"><div class="phaseTitle">두구두구… 결과 발표!</div><div class="phaseText">앞 화면을 보세요!</div></div>`;
+  } else if (ph === 'guess') {
+    if (me.isLiar) {
+      const g = S.guess || {};
+      left = `<div class="panel myTurn"><div class="phaseTitle">우리 모둠이 라이어였어요!</div><div class="phaseText">우리가 받은 단어는 가짜였어요. 다른 모둠들이 받은 <b class="gold">진짜 제시어</b>를 맞혀 보세요.</div>
+        <div style="margin:12px 0">${timerHtml(30)}</div>
+        ${g.text ? `<div class="phaseText">낸 답: <b class="gold">${esc(g.text)}</b><br>${g.auto ? '정답!' : '선생님이 확인하고 있어요.'}</div>` :
+        `<div class="hintBox"><input id="guessIn" maxlength="15" placeholder="진짜 제시어" autocomplete="off"><div class="row"><span class="cnt"></span><button class="btn" id="guessBtn">정답 내기</button></div></div>`}</div>`;
+    } else left = `<div class="panel"><div class="phaseTitle">라이어 모둠이 정답을 고민 중…</div><div class="phaseText">라이어 모둠이 진짜 제시어를 맞히면 점수를 가져가요.</div><div style="margin-top:12px">${timerHtml(30)}</div></div>`;
+  } else if (ph === 'result') {
+    const r = S.result, rv = S.reveal;
+    const headline = rv.type === 'out' ? '라이어 모둠이 가짜 제시어를 말해 탈락! 시민 승리' :
+      rv.type === 'found' ? (S.guess && S.guess.correct ? '라이어를 찾았지만, 라이어가 정답을 맞혔어요!' : '라이어를 찾았어요! 시민 승리') :
+      (S.guess && S.guess.correct ? '라이어를 못 찾았고, 정답까지 맞혔어요!' : '라이어를 찾지 못했어요. 라이어 승리');
+    left = `<div class="panel"><div class="phaseTitle">${S.roundNo}판 결과</div><div class="phaseText">${headline}<br>라이어: <b class="gold">${r.liar}모둠 ${TEAMS[r.liar].name}</b></div>
+      <div class="words"><div><small>진짜 제시어</small><b>${esc(r.real)}</b></div><div><small>라이어의 가짜 제시어</small><b>${esc(r.fake)}</b></div></div>
+      <div class="phaseText" style="margin-top:12px">우리 모둠 이번 판: <b class="gold">+${(r.gains && r.gains[TEAM]) || 0}점</b></div></div>`;
+  } else if (ph === 'final') {
+    left = `<div class="panel"><div class="phaseTitle">최종 결과</div><div class="phaseText">모두 수고했어요!</div></div>`;
+  }
+  const leftKey = ph + '|' + (S.turn ? S.turn.idx + ':' + S.turn.done : '') + '|' + (me.myVote || '') + '|' + (me.out ? 1 : 0) + '|' + S.paused + '|' + (S.defense ? S.defense.idx : '') + '|' + (S.guess ? S.guess.text + ':' + S.guess.correct : '') + '|' + (S.vote ? S.vote.count : '') + '|' + S.roundNo + '|' + S.connected.join(',');
+  if (leftKey !== lastKey) {
+    lastKey = leftKey;
+    L.innerHTML = left;
+    bindCard();
+    const hi = $('hintIn');
+    if (hi) {
+      hi.value = draft;
+      const cnt = () => $('hintCnt').textContent = `${hi.value.length} / ${S.config.hintMax}`;
+      hi.oninput = cnt; cnt();
+      hi.onkeydown = e => { if (e.key === 'Enter') sendHint(); };
+      if (focused === 'hintIn') hi.focus();
+      $('hintBtn').onclick = sendHint;
+    }
+    const gi = $('guessIn');
+    if (gi) { gi.value = guessDraft; gi.onkeydown = e => { if (e.key === 'Enter') sendGuess(); }; $('guessBtn').onclick = sendGuess; if (focused === 'guessIn') gi.focus(); }
+    L.querySelectorAll('.vbtn').forEach(b => b.onclick = () => askVote(Number(b.dataset.t)));
+  }
+  Rt.innerHTML = (ph === 'result' || ph === 'final') ? `<h3>점수판</h3><div class="rows">${scoreHtml(ph === 'result' ? S.result.gains : null)}</div>` : boardHtml();
+  tick();
+}
+
+function sendHint() {
+  const v = $('hintIn').value.trim(); if (!v) return toast('힌트를 입력하세요.');
+  $('hintBtn').disabled = true;
+  socket.emit('pad:hint', { text: v }, res => {
+    if (!res.ok) { $('hintBtn') && ($('hintBtn').disabled = false); return toast(res.msg); }
+    draft = ''; const hi = $('hintIn'); if (hi) hi.value = '';
+    if (res.out) toast('앗! 제시어를 말해서 이번 판은 탈락이에요.'); else toast('힌트를 냈어요!', true);
+  });
+}
+function sendGuess() {
+  const v = $('guessIn').value.trim(); if (!v) return toast('정답을 입력하세요.');
+  socket.emit('pad:guess', { text: v }, res => { if (!res.ok) toast(res.msg); else guessDraft = ''; });
+}
+let pending = 0;
+function askVote(t) { pending = t; $('confirmText').innerHTML = `<b class="gold">${t}모둠 ${TEAMS[t].name}</b>에게 투표할까요?<br><small class="muted">한 번 투표하면 바꿀 수 없어요.</small>`; $('confirm').classList.add('on'); }
+$('noBtn').onclick = () => $('confirm').classList.remove('on');
+$('yesBtn').onclick = () => {
+  $('confirm').classList.remove('on');
+  socket.emit('pad:vote', { target: pending }, res => { if (!res.ok) toast(res.msg); else toast('투표했어요!', true); });
+};
+
+// ---------- 15분 동안 아무것도 누르지 않으면 연결을 쉬어요 (판이 진행 중일 때는 제외). 화면을 누르면 다시 연결 ----------
+const IDLE_MS = 15 * 60 * 1000;
+let idleLast = Date.now(), idleOff = false;
+const idleBox = document.createElement('div');
+idleBox.style.cssText = 'display:none;position:fixed;inset:0;z-index:9999;background:rgba(10,8,6,.9);color:#f3ead8;align-items:center;justify-content:center;text-align:center;font-size:24px;line-height:1.7;font-family:inherit';
+idleBox.innerHTML = '오래 쓰지 않아서 서버 연결을 쉬고 있어요.<br>화면을 누르면 다시 연결돼요.';
+document.body.appendChild(idleBox);
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => {
+  idleLast = Date.now();
+  if (idleOff) { idleOff = false; idleBox.style.display = 'none'; socket.connect(); }
+}, true));
+setInterval(() => {
+  if (idleOff) return;
+  if (S && ['word', 'hint', 'vote', 'defense', 'revote', 'reveal', 'guess', 'result'].includes(S.phase)) { idleLast = Date.now(); return; }
+  if (Date.now() - idleLast < IDLE_MS) return;
+  idleOff = true; idleBox.style.display = 'flex'; socket.disconnect();
+}, 30000);
+</script>
+</body>
+</html>

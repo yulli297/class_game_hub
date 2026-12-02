@@ -251,8 +251,8 @@ function renderLobby() {
   $('#out').onclick = () => { socket.emit('leaveNum'); store.del('cardNum'); S = null; local.screen = 'numbers'; render(); };
 }
 
-// ---------- 무료 서버 시간 아끼기: 20분 동안 아무것도 누르지 않으면 연결을 쉬고, 누르면 다시 연결 ----------
-const IDLE_MS = 20 * 60 * 1000;
+// ---------- 무료 서버 시간 아끼기: 15분 동안 아무것도 누르지 않으면 연결을 쉬고, 누르면 다시 연결 ----------
+const IDLE_MS = 15 * 60 * 1000;
 let lastInput = Date.now(), idleOff = false;
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
   lastInput = Date.now();

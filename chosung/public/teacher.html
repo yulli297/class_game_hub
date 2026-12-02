@@ -383,13 +383,14 @@ socket.on('typing', ({ room, text }) => {
 });
 
 // ---------- 오래 안 쓰면 연결 쉬기 (서버가 밤새 깨어 있지 않도록) ----------
-const IDLE_MS = 30 * 60 * 1000;
+const IDLE_MS = 15 * 60 * 1000;
 let lastInput = Date.now(), idleOff = false;
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => {
   lastInput = Date.now();
   if (idleOff) { idleOff = false; $('idle').classList.remove('on'); socket.connect(); }
 }, true));
 setInterval(() => {
+  if (S && ['assigning', 'playing', 'roundEnd'].includes(S.phase)) { lastInput = Date.now(); return; }   // 게임 중에는 계속 연결
   if (idleOff || Date.now() - lastInput < IDLE_MS) return;
   idleOff = true; $('idle').classList.add('on'); $('netBar').classList.remove('on');
   socket.disconnect();

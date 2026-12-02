@@ -464,7 +464,8 @@ function loadResults(manual) {
     if (res && res.ok) { applyPresent(res.data); if (manual) flash("최신 상태로 불러왔어요"); }
   });
 }
-socket.on("present", d => { if (view === "present") applyPresent(d); });
+let lastPresent = null;
+socket.on("present", d => { lastPresent = d; if (view === "present") applyPresent(d); });
 
 function drawGrid() {
   if (!INFO || !PD) return;
@@ -792,6 +793,24 @@ if (view === "present" && ROOM) initPresent();
 else if (view === "status" && ROOM) initStatus();
 else initHome();
 
+
+// ---------- 15분 동안 아무것도 누르지 않으면 연결을 쉬어요 (발표 화면에서 입찰 중일 때는 제외). 화면을 누르면 다시 연결 ----------
+const IDLE_MS = 15 * 60 * 1000;
+let idleLast = Date.now(), idleOff = false;
+const idleBox = document.createElement('div');
+idleBox.style.cssText = 'display:none;position:fixed;inset:0;z-index:9999;background:rgba(10,8,6,.9);color:#f3ead8;align-items:center;justify-content:center;text-align:center;font-size:24px;line-height:1.7;font-family:inherit';
+idleBox.innerHTML = '오래 쓰지 않아서 서버 연결을 쉬고 있어요.<br>화면을 누르면 다시 연결돼요.';
+document.body.appendChild(idleBox);
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => {
+  idleLast = Date.now();
+  if (idleOff) { idleOff = false; idleBox.style.display = 'none'; socket.connect(); }
+}, true));
+setInterval(() => {
+  if (idleOff) return;
+  if (lastPresent && lastPresent.current !== null && lastPresent.current !== undefined) { idleLast = Date.now(); return; }
+  if (Date.now() - idleLast < IDLE_MS) return;
+  idleOff = true; idleBox.style.display = 'flex'; socket.disconnect();
+}, 30000);
 </script>
 </body>
 </html>

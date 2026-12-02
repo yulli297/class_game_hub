@@ -332,7 +332,7 @@ socket.on('typing', ({ room, text }) => {
 });
 
 // ---------- 오래 안 쓰면 연결 쉬기 (서버가 밤새 깨어 있지 않도록) ----------
-const IDLE_MS = 20 * 60 * 1000;
+const IDLE_MS = 15 * 60 * 1000;
 let lastInput = Date.now(), idleOff = false;
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => {
   lastInput = Date.now();
