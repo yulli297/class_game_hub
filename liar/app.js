@@ -33,7 +33,7 @@ const CONFIG = {
   SHOW_BASE_MS: 2600,        // 힌트가 나온 뒤 다음 차례로 넘어가기 전 보여 주는 시간
   SHOW_PER_CHAR_MS: 90,
   SKIP_SHOW_MS: 2200,        // 시간 초과·탈락 때 보여 주는 시간
-  REVEAL_MS: { found: 8000, wrong: 12500, tie: 9000, out: 8000 },
+  REVEAL_MS: { found: 10500, wrong: 15000, tie: 9000, out: 8000 },   // 화면 연출 시간에 맞춘 값
   AUTO_RIGHT_MS: 2500,       // 정답을 정확히 맞혔을 때 결과로 넘어가기 전 시간
   POINTS: { catchLiar: 50, liarSafe: 50, liarSafeGuess: 30, liarCaughtGuess: 60, liarOut: 50 },
   MAX_ROUNDS: 8,
@@ -47,11 +47,13 @@ const TEACHER_PASSWORD = () => (process.env.TEACHER_PASSWORD || '').trim();
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/teacher', (req, res) => res.sendFile(path.join(__dirname, 'public', 'teacher.html')));
+app.get('/answer', (req, res) => res.sendFile(path.join(__dirname, 'public', 'answer.html')));
 app.get('/health', (req, res) => res.send('ok'));
 app.get('/qr', async (req, res) => {
   try {
     const code = cleanRoom(req.query.c);
-    const url = `${req.protocol}://${req.get('host')}${req.baseUrl}/` + (code ? `?c=${encodeURIComponent(code)}` : '');
+    const page = req.query.p === 'answer' ? 'answer' : '';
+    const url = `${req.protocol}://${req.get('host')}${req.baseUrl}/${page}` + (code ? `?c=${encodeURIComponent(code)}` : '');
     const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
     res.set('Content-Type', 'image/svg+xml').set('Cache-Control', 'public, max-age=3600').send(svg);
   } catch (e) { res.status(500).end(); }
@@ -100,6 +102,7 @@ const rooms = {};
 const SR = code => 'S:' + code;               // 모둠 기기 전체
 const ST = (code, t) => 'S:' + code + ':' + t; // 한 모둠
 const TV = code => 'V:' + code;               // 교사 TV 화면
+const AN = code => 'A:' + code;               // 교사 정답 확인 화면 (선생님 휴대폰)
 
 function newRoom(code) {
   return {
@@ -152,7 +155,7 @@ function startRound(r) {
   r.roundNo++;
   r.g = {
     id: r.roundNo, topic: label, real: pair[0], fake: pair[1], liar, participants: parts, order,
-    turns: Array.from({ length: CONFIG.LAPS }, () => order).flat(), turnIdx: -1, cur: 0, turnDone: false,
+    turns: Array.from({ length: CONFIG.LAPS }, () => order).flat(), turnIdx: -1, cur: 0, turnDone: false, lapStarted: 1, pending: null,
     hints: [], eliminated: [], vote: null, votes1: {}, votes2: {}, tally1: null, tally2: null, tied: [], defenseIdx: -1,
     reveal: null, guess: null, gains: null,
   };
@@ -168,6 +171,11 @@ function nextTurn(r) {
   for (let i = g.turnIdx + 1; i < g.turns.length; i++) {
     const t = g.turns[i];
     if (g.eliminated.includes(t)) continue;
+    const lap = Math.floor(i / g.order.length) + 1;
+    if (lap > g.lapStarted) {   // 한 바퀴가 끝나면 선생님이 '다음 바퀴 시작'을 누를 때까지 쉬어요
+      g.cur = 0; g.breakLap = lap; r.phase = 'lapBreak'; noTimer(r);
+      return push(r);
+    }
     g.turnIdx = i; g.cur = t; g.turnDone = false;
     r.phase = 'hint';
     setTimer(r, CONFIG.HINT_MS + CONFIG.CAM_MS, () => endTurn(r, 'timeout'));
@@ -219,9 +227,21 @@ function endVote(r) {
   const max = Math.max(0, ...Object.values(tally));
   const top = max > 0 ? Object.keys(tally).map(Number).filter(t => tally[t] === max) : [];
   noTimer(r);
-  if (top.length === 1) return startReveal(r, top[0] === g.liar ? 'found' : 'wrong', top[0]);
-  if (g.vote.round === 1 && top.length > 1) { g.tied = top; g.defenseIdx = -1; return nextDefense(r); }
-  startReveal(r, 'tie', null);   // 아무도 투표 안 함 / 재투표도 동점 → 라이어 승리
+  // 결과는 정해 두고, 선생님이 '결과 공개'를 누르면 보여 줘요
+  if (top.length === 1) g.pending = { kind: 'reveal', type: top[0] === g.liar ? 'found' : 'wrong', accused: top[0], votes: max };
+  else if (g.vote.round === 1 && top.length > 1) g.pending = { kind: 'defense', tied: top };
+  else g.pending = { kind: 'reveal', type: 'tie', accused: null, votes: max };   // 아무도 투표 안 함 / 재투표도 동점 → 라이어 승리
+  r.phase = 'voted';
+  push(r);
+}
+
+function doReveal(r) {
+  const g = r.g, p = g.pending;
+  if (r.phase !== 'voted' || !p) return false;
+  g.pending = null;
+  if (p.kind === 'defense') { g.tied = p.tied; g.defenseIdx = -1; nextDefense(r); }
+  else startReveal(r, p.type, p.accused, p.votes);
+  return true;
 }
 
 function nextDefense(r) {
@@ -233,9 +253,9 @@ function nextDefense(r) {
   push(r);
 }
 
-function startReveal(r, type, accused) {
+function startReveal(r, type, accused, votes) {
   const g = r.g;
-  g.reveal = { type, accused, liar: g.liar };
+  g.reveal = { type, accused, liar: g.liar, votes: votes || 0 };
   r.phase = 'reveal';
   setTimer(r, CONFIG.REVEAL_MS[type], () => (type === 'out' ? finishRound(r) : startGuess(r)), false);
   push(r);
@@ -279,7 +299,7 @@ function finishRound(r) {
 }
 
 /* ---------- 화면으로 보내는 정보 ---------- */
-const ROUND_PHASES = ['word', 'hint', 'vote', 'defense', 'revote', 'reveal', 'guess', 'result'];
+const ROUND_PHASES = ['word', 'hint', 'lapBreak', 'vote', 'voted', 'defense', 'revote', 'reveal', 'guess', 'result'];
 function view(r) {
   const g = r.g, ph = r.phase, inRound = g && ROUND_PHASES.includes(ph);
   const v = {
@@ -295,7 +315,8 @@ function view(r) {
       hints: g.hints.map(h => ({ team: h.team, lap: h.lap, status: h.status, text: h.status === 'ok' ? h.text : null })),
       vote: g.vote && (ph === 'vote' || ph === 'revote') ? { round: g.vote.round, voters: g.vote.voters, candidates: g.vote.candidates,
         count: Object.keys(g.vote.round === 1 ? g.votes1 : g.votes2).length } : null,
-      tally1: g.tally1, tally2: g.tally2, tied: g.tied,
+      tally1: ph === 'voted' ? null : g.tally1, tally2: ph === 'voted' ? null : g.tally2, tied: g.tied,   // 공개 전에는 득표 수를 숨겨요
+      lapBreak: ph === 'lapBreak' ? { next: g.breakLap } : null, voteRound: ph === 'voted' ? g.vote.round : 0,
       defense: ph === 'defense' ? { team: g.tied[g.defenseIdx], idx: g.defenseIdx, total: g.tied.length } : null,
       reveal: ['reveal', 'guess', 'result'].includes(ph) ? g.reveal : null,
       guess: ['guess', 'result'].includes(ph) ? g.guess : null,
@@ -325,6 +346,18 @@ function push(r) {
   const v = view(r);
   nsp.to(TV(r.code)).emit('state', { ...v, settings: { rounds: r.settings.rounds, topics: r.settings.topics, customCount: r.settings.custom.length } });
   for (const t of TEAM_LIST) nsp.to(ST(r.code, t)).emit('state', { ...v, me: teamMe(r, t) });
+  const an = nsp.adapter.rooms.get(AN(r.code));
+  if (an && an.size) nsp.to(AN(r.code)).emit('answer', answerView(r));
+}
+// 정답 확인 화면용: 판의 비밀까지 모두 (교사 비밀번호로만 열려요)
+function answerView(r) {
+  const g = r.g, inRound = g && ROUND_PHASES.includes(r.phase);
+  return {
+    room: r.code, phase: r.phase, roundNo: r.roundNo, rounds: r.settings.rounds, scores: r.scores, connected: connectedTeams(r),
+    round: inRound ? { topic: g.topic, real: g.real, fake: g.fake, liar: g.liar, order: g.order, eliminated: g.eliminated,
+      hints: g.hints, votes1: g.votes1, votes2: g.votes2, pending: g.pending, guess: g.guess } : null,
+    history: r.history,
+  };
 }
 
 /* ---------- 소켓 ---------- */
@@ -464,6 +497,19 @@ nsp.on('connection', socket => {
     nextTurn(r);
   });
 
+  socket.on('tch:nextLap', (_, cb) => {   // 쉬는 시간 끝 → 다음 바퀴
+    const r = T(cb); if (!r) return;
+    if (r.phase !== 'lapBreak') return ok(cb, { ok: false });
+    r.g.lapStarted = r.g.breakLap; r.phase = 'hint';
+    ok(cb, { ok: true });
+    nextTurn(r);
+  });
+
+  socket.on('tch:reveal', (_, cb) => {   // 투표 끝 → 결과 공개
+    const r = T(cb); if (!r) return;
+    ok(cb, { ok: doReveal(r) });
+  });
+
   socket.on('tch:pause', (_, cb) => {
     const r = T(cb); if (!r) return;
     if (r.paused) {   // 다시 계속
@@ -527,6 +573,18 @@ nsp.on('connection', socket => {
     noTimer(r); r.phase = 'final';
     ok(cb, { ok: true });
     push(r);
+  });
+
+  /* ===== 교사 정답 확인 (선생님 휴대폰) ===== */
+  socket.on('ans:open', ({ pin, room } = {}, cb) => {
+    if (!TEACHER_PASSWORD()) return ok(cb, { ok: false, msg: '서버에 교사 비밀번호(TEACHER_PASSWORD)가 설정되지 않았어요.' });
+    if (String(pin || '').trim() !== TEACHER_PASSWORD()) return ok(cb, { ok: false, msg: '교사 비밀번호가 틀렸어요.' });
+    const r = getRoom(cleanRoom(room));
+    if (!r) return ok(cb, { ok: false, msg: '그런 방이 없어요. TV 화면에서 먼저 방을 여세요.' });
+    for (const s of [...socket.rooms]) if (s.startsWith('A:')) socket.leave(s);
+    socket.join(AN(r.code));
+    ok(cb, { ok: true, room: r.code });
+    socket.emit('answer', answerView(r));
   });
 
   socket.on('disconnect', () => { const r = rooms[socket.data.room]; if (r) push(r); });

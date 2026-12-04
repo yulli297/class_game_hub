@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>라이어 게임 - 선생님 정답 확인</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<script src="/socket.io/socket.io.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Gowun Dodum", sans-serif; background: #17130f; color: #f3ead8; padding: 16px; min-height: 100vh; }
+  h1 { font-family: "Jua"; font-size: 24px; color: #F2C14E; margin-bottom: 4px; }
+  .sub { font-size: 14px; color: #a89c86; margin-bottom: 14px; }
+  .box { background: #241c14; border: 2px solid #4a3f31; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  input { width: 100%; font-size: 20px; padding: 10px 12px; border-radius: 10px; border: 2px solid #6b6255; background: #120e0b; color: #fff; margin-bottom: 10px; font-family: "Jua"; }
+  button { width: 100%; font-family: "Jua"; font-size: 20px; padding: 12px; border-radius: 12px; border: 2px solid #f2d27a; background: #C9A227; color: #2a1f0e; }
+  .msg { color: #F09595; font-family: "Jua"; margin-top: 8px; min-height: 20px; }
+  .words { display: flex; gap: 10px; }
+  .words div { flex: 1; background: #F3EAD8; color: #2a1f0e; border-radius: 12px; padding: 10px; text-align: center; }
+  .words small { display: block; font-size: 13px; color: #6b5a3a; }
+  .words b { font-family: "Jua"; font-size: 30px; }
+  .liar { font-family: "Jua"; font-size: 22px; margin-top: 12px; text-align: center; }
+  .liar b { color: #FF7A6E; }
+  .label { font-family: "Jua"; font-size: 18px; color: #F2C14E; margin-bottom: 8px; }
+  .row { display: flex; gap: 8px; align-items: baseline; font-size: 16px; padding: 4px 0; border-bottom: 1px solid #3a3025; }
+  .row .t { font-family: "Jua"; width: 56px; flex: none; }
+  .row .sys { color: #a89c86; }
+  .row .bad { color: #FF7A6E; }
+  .wait { font-family: "Jua"; font-size: 20px; color: #c9bfae; text-align: center; padding: 20px 0; }
+  .hidebtn { width: auto; font-size: 15px; padding: 6px 12px; background: transparent; color: #c9bfae; border-color: #6b6255; float: right; margin-top: -2px; }
+  .cover { filter: blur(14px); }
+</style>
+</head>
+<body>
+<h1>🔍 선생님 정답 확인</h1>
+<div class="sub">선생님 휴대폰으로만 보세요. 학생들에게 보이지 않게 조심!</div>
+
+<div id="login" class="box">
+  <input id="pin" type="password" placeholder="교사 비밀번호" autocomplete="off">
+  <input id="room" placeholder="방 코드 (TV와 같은 코드)" autocomplete="off">
+  <button id="go">열기</button>
+  <div class="msg" id="msg"></div>
+</div>
+
+<div id="view" style="display:none">
+  <div class="box"><button class="hidebtn" id="hideBtn">가리기</button><div class="label" id="head"></div><div id="secret"></div></div>
+  <div class="box" id="hintsBox" style="display:none"><div class="label">힌트 전체 (가려진·탈락 힌트 포함)</div><div id="hints"></div></div>
+  <div class="box" id="voteBox" style="display:none"><div class="label">누가 누구에게 투표했나</div><div id="votes"></div></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const NAMES = ['', '웰시코기', '렉돌', '토끼', '오리', '랫서판다', '여우'];
+const PH = { lobby: '대기실', word: '제시어 확인', hint: '힌트', lapBreak: '바퀴 사이 쉬는 시간', vote: '투표', voted: '투표 끝 (공개 전)', defense: '변론', revote: '재투표', reveal: '결과 공개', guess: '라이어 정답 맞히기', result: '판 결과', final: '최종 결과' };
+const socket = io('/liar');
+const qs = new URLSearchParams(location.search);
+$('room').value = qs.get('c') || sessionStorage.getItem('liar_room') || '';
+$('pin').value = sessionStorage.getItem('liar_pin') || '';
+let covered = false;
+function open() {
+  socket.emit('ans:open', { pin: $('pin').value, room: $('room').value }, res => {
+    if (!res.ok) return $('msg').textContent = res.msg;
+    sessionStorage.setItem('liar_pin', $('pin').value); sessionStorage.setItem('liar_room', res.room);
+    $('login').style.display = 'none'; $('view').style.display = 'block';
+  });
+}
+$('go').onclick = open;
+socket.on('connect', () => { if ($('view').style.display === 'block') open(); });
+$('hideBtn').onclick = () => { covered = !covered; $('secret').classList.toggle('cover', covered); $('hideBtn').textContent = covered ? '보기' : '가리기'; };
+
+socket.on('answer', a => {
+  $('head').textContent = `방 ${a.room} · ${a.roundNo ? a.roundNo + ' / ' + a.rounds + '판 · ' : ''}${PH[a.phase] || a.phase}`;
+  const g = a.round;
+  if (!g) {
+    $('secret').innerHTML = `<div class="wait">${a.phase === 'final' ? '게임이 끝났어요.' : '판이 시작되면 정답이 여기에 나와요.'}</div>`;
+    $('hintsBox').style.display = 'none'; $('voteBox').style.display = 'none';
+    return;
+  }
+  $('secret').innerHTML = `<div class="words"><div><small>진짜 제시어 (정답)</small><b>${esc(g.real)}</b></div><div><small>라이어가 받은 가짜</small><b>${esc(g.fake)}</b></div></div>
+    <div class="liar">주제 ${esc(g.topic)} · 라이어: <b>${g.liar}모둠 ${NAMES[g.liar]}</b></div>
+    ${g.guess && g.guess.text ? `<div class="liar">라이어의 답: “${esc(g.guess.text)}”</div>` : ''}`;
+  $('hintsBox').style.display = g.hints.length ? 'block' : 'none';
+  $('hints').innerHTML = g.hints.map(h => `<div class="row"><span class="t">${h.team}모둠</span>${h.lap}바퀴 · ${
+    h.status === 'ok' ? esc(h.text) : h.status === 'timeout' ? '<span class="sys">시간 초과</span>' : h.status === 'out' ? '<span class="bad">제시어를 말해 탈락</span>' : '<span class="sys">(가린 힌트)</span>'}</div>`).join('');
+  const v = [];
+  for (const [k, vs] of [['1차', g.votes1], ['재투표', g.votes2]]) for (const t in vs) v.push(`<div class="row"><span class="t">${t}모둠</span>${k} → <b>${vs[t]}모둠</b>${Number(vs[t]) === g.liar ? ' ✔' : ''}</div>`);
+  $('voteBox').style.display = v.length ? 'block' : 'none';
+  $('votes').innerHTML = v.join('');
+});
+</script>
+</body>
+</html>

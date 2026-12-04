@@ -52,7 +52,7 @@
   #bubble:after { content: ''; position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%); border: 12px solid transparent; border-top: 14px solid #2C2C2A; }
   #bubble.sys { background: #3a3025; color: #f3ead8; border-color: #8a7f70; font-size: 28px; }
   #bubble.out { background: #5a1a1f; color: #fff; border-color: #E24B4A; }
-  .banner { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; opacity: 0; transition: opacity .6s, transform .6s; text-shadow: 0 3px 16px rgba(0,0,0,.95); }
+  .banner { position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; opacity: 0; transition: opacity .6s, transform .6s; text-shadow: 0 3px 16px rgba(0,0,0,.95); }
   .banner.on { opacity: 1; }
   #title { top: 12%; } #title .big { font-family: "Jua"; font-size: 72px; color: #FAEEDA; letter-spacing: 4px; } #title .sub { font-family: "Jua"; font-size: 34px; color: #FAC775; margin-top: 6px; }
   #notice { bottom: 15%; font-family: "Jua"; font-size: 34px; background: rgba(20,16,12,.8); border: 2px solid #C9A227; border-radius: 16px; padding: 14px 34px; }
@@ -171,11 +171,19 @@
       <div class="smallNote">모둠이 3개 이상 들어오면 시작할 수 있어요. 들어오지 않은 자리는 비워 두고 진행해요.</div>
     </div>
   </div>
+  <div class="ov panel hide" id="ansBox" style="left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:auto;width:460px">
+    <h3 style="font-family:Jua;font-size:24px;color:#F2C14E;margin-bottom:6px">선생님 휴대폰으로 정답 확인</h3>
+    <div class="smallNote" style="margin-bottom:10px">휴대폰 카메라로 찍고 교사 비밀번호를 넣으세요.<br>판이 진행되는 동안 진짜·가짜 제시어, 라이어 모둠, 모든 힌트와 투표가 실시간으로 보여요.</div>
+    <img id="ansQr" alt="QR" style="width:220px;height:220px;background:#fff;border-radius:10px;padding:8px">
+    <div class="url" id="ansUrl" style="font-size:15px;color:#c9bfae;margin:8px 0 12px;word-break:break-all"></div>
+    <button class="btn ghost" id="ansClose">닫기</button>
+  </div>
   <div id="ctrlMsg"></div>
   <div id="ctrl" class="hide">
     <span id="ctrlBtns" style="display:flex;gap:8px"></span>
     <div class="sep"></div>
     <div class="vol">🔊 <input type="range" id="vol" min="0" max="100" value="70"></div>
+    <button class="btn ghost" id="ansBtn">🔑 정답 확인</button>
     <button class="btn ghost" id="qrBtn">입장 안내</button>
     <button class="btn ghost" id="resetBtn">처음부터</button>
   </div>
@@ -296,15 +304,16 @@ for (let t = 1; t <= 6; t++) for (const ex of ['base', 'talk']) {
 }
 
 /* 카드 */
-function cardTex(front) {
+// 카드는 양면 모두 '?' 무늬예요. TV 어느 쪽에서 봐도 카드가 뒤집혀 보이지 않게 (제시어는 TV에 절대 안 나와요)
+// flip: 세운 카드를 테이블 가운데 쪽에서 볼 때 똑바로 보이도록 그림을 180도 돌려 그려요
+function cardTex(flip) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 372; const x = c.getContext('2d');
-  if (front) { x.fillStyle = '#F3EAD8'; x.fillRect(0, 0, 256, 372); x.strokeStyle = '#8a6a2a'; x.lineWidth = 10; x.strokeRect(12, 12, 232, 348);
-    x.fillStyle = '#6e1f24'; x.font = 'bold 44px sans-serif'; x.textAlign = 'center'; x.fillText('제시어', 128, 175); x.font = '28px sans-serif'; x.fillText('(비밀)', 128, 220); }
-  else { x.fillStyle = '#5a1a1f'; x.fillRect(0, 0, 256, 372); x.strokeStyle = '#C9A227'; x.lineWidth = 8; x.strokeRect(14, 14, 228, 344); x.lineWidth = 3; x.strokeRect(28, 28, 200, 316);
+  if (flip) { x.translate(256, 372); x.rotate(Math.PI); }
+  { x.fillStyle = '#5a1a1f'; x.fillRect(0, 0, 256, 372); x.strokeStyle = '#C9A227'; x.lineWidth = 8; x.strokeRect(14, 14, 228, 344); x.lineWidth = 3; x.strokeRect(28, 28, 200, 316);
     x.fillStyle = '#C9A227'; x.font = 'bold 150px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 128, 192); }
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
 }
-const edge = M(0xE8DDC7), cardMats = [edge, edge, new THREE.MeshLambertMaterial({ map: cardTex(false) }), new THREE.MeshLambertMaterial({ map: cardTex(true) }), edge, edge];
+const edge = M(0xE8DDC7), cardMats = [edge, edge, new THREE.MeshLambertMaterial({ map: cardTex(true) }), new THREE.MeshLambertMaterial({ map: cardTex(false) }), edge, edge];
 const CW = 0.55, CL = 0.8, DECKY = 1.075;
 for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(CW, 0.012, CL), cardMats); m.position.set(0, DECKY + k * 0.013, 0); m.rotation.y = 0.25; scene.add(m); }
 const cards = [null]; for (let t = 1; t <= 6; t++) { const piv = new THREE.Group(); scene.add(piv); const m = new THREE.Mesh(new THREE.BoxGeometry(CW, 0.012, CL), cardMats); piv.add(m); cards.push({ piv, m, t, anim: null, stand: 0 }); }
@@ -351,7 +360,7 @@ function showTitle(big, sub) { $('titleBig').textContent = big; $('titleSub').te
 socket.on('state', s => { const prev = S; S = s; offset = s.serverNow - Date.now(); direct(prev, s); renderUI(); });
 
 function setChars(s) {
-  const inRound = s.participants && ['word', 'hint', 'vote', 'defense', 'revote', 'reveal', 'guess', 'result'].includes(s.phase);
+  const inRound = s.participants && ['word', 'hint', 'lapBreak', 'vote', 'voted', 'defense', 'revote', 'reveal', 'guess', 'result'].includes(s.phase);
   for (let t = 1; t <= 6; t++) {
     const c = chars[t];
     c.present = inRound ? s.participants.includes(t) : s.connected.includes(t);
@@ -379,13 +388,25 @@ function direct(p, s) {
     }
     return;
   }
+  if (ph === 'lapBreak') {
+    if (p.phase !== 'lapBreak') { seq++; hideBubble(); spotOn = 0; goOver(); SFX.ding(); $('notice').textContent = `${s.lapBreak.next - 1}바퀴 끝! 지금까지 나온 힌트를 살펴보세요`; banner('notice', 1); }
+    return;
+  }
+  if (ph === 'voted') {
+    if (p.phase !== 'voted') { seq++; hideBubble(); spotOn = 0; if (!atOverview) goOver(); SFX.ding(); $('notice').textContent = '투표 끝! 두근두근… 결과 발표를 기다려요'; banner('notice', 1); }
+    return;
+  }
   if (ph === 'vote' || ph === 'revote') {
     if (p.phase !== ph) { seq++; hideBubble(); spotOn = 0; goOver(); SFX.ding(); }
     else if (s.vote && p.vote && s.vote.count > p.vote.count) SFX.vote();
     return;
   }
-  if (ph === 'defense') { if (!p.defense || p.defense.idx !== s.defense.idx || p.phase !== 'defense') { seq++; hideBubble(); spotOn = s.defense.team; goTeam(s.defense.team, 1400); } return; }
-  if (ph === 'reveal' && p.phase !== 'reveal') return reveal(s);
+  if (ph === 'defense') {
+    if (p.phase !== 'defense') { banner('notice', 0); defenseIntro(s); }
+    else if (p.defense.idx !== s.defense.idx) { seq++; hideBubble(); spotOn = s.defense.team; goTeam(s.defense.team, 1400); }
+    return;
+  }
+  if (ph === 'reveal' && p.phase !== 'reveal') { banner('notice', 0); return reveal(s); }
   if (ph === 'guess') {
     if (p.phase !== 'guess') { seq++; spotOn = s.reveal.liar; if (focus !== s.reveal.liar) goTeam(s.reveal.liar); clearBig(); bgmDuck(false); }
     if (s.guess && s.guess.text && !(p.guess && p.guess.text)) { SFX.submit(); sayBubble(s.reveal.liar, '정답은… ' + s.guess.text + '!'); if (s.guess.auto) setTimeout(() => { SFX.win(); bigText('정답!', 'gold'); }, 1400); }
@@ -399,8 +420,9 @@ function restore(s) {
   seq++; hideBubble(); clearBig(); banner('title', 0); banner('notice', 0); spotOn = 0;
   const ph = s.phase;
   cardsHome();
-  if (s.participants && ['word', 'hint', 'vote', 'defense', 'revote', 'reveal', 'guess', 'result'].includes(ph)) for (const t of s.participants) cardAt(t, ph === 'word' ? 1 : 0);
+  if (s.participants && ['word', 'hint', 'lapBreak', 'vote', 'voted', 'defense', 'revote', 'reveal', 'guess', 'result'].includes(ph)) for (const t of s.participants) cardAt(t, ph === 'word' ? 1 : 0);
   if (ph === 'hint' && s.turn) snapTeam(s.turn.team);
+  else if (ph === 'lapBreak' || ph === 'voted') { snapOver(); $('notice').textContent = ph === 'voted' ? '투표 끝! 두근두근… 결과 발표를 기다려요' : '바퀴 끝! 지금까지 나온 힌트를 살펴보세요'; banner('notice', 1); }
   else if (ph === 'defense') { spotOn = s.defense.team; snapTeam(s.defense.team); }
   else if (ph === 'guess' || ph === 'reveal') { spotOn = s.reveal.liar || s.reveal.accused; snapTeam(spotOn); }
   else snapOver();
@@ -432,6 +454,12 @@ function dealCard(t, delay) { return new Promise(res => setTimeout(() => { const
 function standCard(t, to) { return new Promise(res => { const cd = cards[t], from = cd.stand; cd.anim = { t0: performance.now(), dur: 550, f: e => setStand(cd, from + (to - from) * ease(e)), done: res }; }); }
 function layCards() { for (let t = 1; t <= 6; t++) if (cards[t].stand > 0.01) standCard(t, 0); }
 
+async function defenseIntro(s) {
+  const my = ++seq; hideBubble(); spotOn = 0;
+  SFX.sting(); bigText(`동점!<small>${s.tied.map(t => t + '모둠').join(', ')} 마지막 변론</small>`, 'gold');
+  await wait(2600); if (my !== seq) return;
+  clearBig(); spotOn = s.defense.team; goTeam(s.defense.team, 1400);
+}
 async function reveal(s) {
   const my = ++seq, rv = s.reveal; hideBubble(); clearBig(); bgmDuck(true);
   const liarName = `${rv.liar}모둠 ${TEAMS[rv.liar].name}`;
@@ -446,7 +474,9 @@ async function reveal(s) {
   }
   // 최다 득표 모둠에 스포트라이트
   spotOn = rv.accused; await goTeam(rv.accused, 1400); if (my !== seq) return;
-  SFX.drum(2.4); await wait(2500); if (my !== seq) return;
+  bigText(`${rv.accused}모둠이 ${rv.votes}표로 가장 많은 표를 받았어요<small>${rv.accused}모둠은 과연 라이어가 맞을까요?</small>`, 'gold');
+  SFX.drum(3.4); await wait(3500); if (my !== seq) return;
+  clearBig(); await wait(350); if (my !== seq) return;
   if (rv.type === 'found') { SFX.sting(); bigText('라이어입니다!', 'red'); return; }
   SFX.fail(); bigText('라이어가 아닙니다…', 'blue'); await wait(2600); if (my !== seq) return;
   clearBig(); spotOn = rv.liar; await goTeam(rv.liar, 1600); if (my !== seq) return;
@@ -512,8 +542,9 @@ function renderUI() {
   $('lobby').classList.toggle('hide', !showLobby);
   if (showLobby) lobbyUI(s);
   // 힌트판
-  const board = ['vote', 'revote', 'defense'].includes(ph) || (ph === 'hint' && hintBoardOpen);
+  const board = ['vote', 'revote', 'defense', 'lapBreak', 'voted'].includes(ph) || (ph === 'hint' && hintBoardOpen);
   $('hintBoard').classList.toggle('hide', !board);
+  $('notice').style.left = board ? 'calc(50% - 300px)' : '50%';   // 힌트판이 열려 있으면 안내 글을 왼쪽으로
   if (board) hintBoardUI(s);
   // 점수판 / 결과
   $('scoreBoard').classList.toggle('hide', !(ph === 'result' || ph === 'final'));
@@ -529,7 +560,7 @@ function renderUI() {
 let hintBoardOpen = false, lobbyForced = false;
 function hintBoardUI(s) {
   const tally = s.phase === 'defense' || s.phase === 'revote' ? s.tally1 : null;
-  $('hbSub').textContent = s.phase === 'hint' ? '이름을 누르면 그 힌트를 가려요' : (tally ? '숫자는 1차 투표 득표 수' : '');
+  $('hbSub').textContent = (s.phase === 'hint' || s.phase === 'lapBreak') ? '힌트를 누르면 그 힌트를 가려요' : (tally ? '숫자는 1차 투표 득표 수' : '');
   $('hb').innerHTML = s.order.map(t => {
     const cell = lap => { const i = s.hints.findIndex(x => x.team === t && x.lap === lap); const h = s.hints[i];
       if (!h) return `<div class="h sys">·</div>`;
@@ -594,11 +625,13 @@ function ctrlUI(s) {
   if (ph === 'lobby') add('▶ 게임 시작', () => { lobbyForced = false; if (setDirty) saveSettings(ok => ok && cmd('tch:start')); else cmd('tch:start'); });
   if (ph === 'word') add('힌트 시작', () => cmd('tch:hints'));
   if (ph === 'hint') { pauseBtn(); add('+20초', () => cmd('tch:addTime'), 'ghost'); add('이 차례 넘기기', () => cmd('tch:skip'), 'ghost'); add(hintBoardOpen ? '힌트판 닫기' : '힌트판 보기', () => { hintBoardOpen = !hintBoardOpen; renderUI(); }, 'ghost'); }
+  if (ph === 'lapBreak') add(`▶ ${s.lapBreak.next}바퀴 시작`, () => cmd('tch:nextLap'));
+  if (ph === 'voted') add('🔦 결과 공개', () => cmd('tch:reveal'));
   if (ph === 'vote' || ph === 'revote') { pauseBtn(); add('+20초', () => cmd('tch:addTime'), 'ghost'); add('투표 마감', () => cmd('tch:skip')); }
   if (ph === 'defense') { pauseBtn(); add('+20초', () => cmd('tch:addTime'), 'ghost'); add('다음 변론', () => cmd('tch:skip')); }
   if (ph === 'guess' && !(s.guess && s.guess.text)) { pauseBtn(); add('+20초', () => cmd('tch:addTime'), 'ghost'); add('오답 처리하고 넘기기', () => cmd('tch:skip'), 'ghost'); }
   if (ph === 'result') add(s.roundNo >= s.rounds ? '최종 결과 보기' : `▶ ${s.roundNo + 1}판 시작`, () => cmd('tch:start'));
-  if (ph === 'result' || ph === 'hint' || ph === 'word') add('여기서 끝내기', () => { if (confirm('지금까지 점수로 최종 결과를 볼까요?')) cmd('tch:end'); }, 'ghost');
+  if (['result', 'hint', 'word', 'lapBreak'].includes(ph)) add('여기서 끝내기', () => { if (confirm('지금까지 점수로 최종 결과를 볼까요?')) cmd('tch:end'); }, 'ghost');
   if (ph === 'final') add('새 게임 (설정)', () => cmd('tch:reset'));
   const key = JSON.stringify(b.map(x => x.label));
   if ($('ctrlBtns').dataset.k !== key) {
@@ -607,6 +640,14 @@ function ctrlUI(s) {
   }
   [...$('ctrlBtns').children].forEach((e, i) => e.onclick = b[i].fn);
 }
+$('ansBtn').onclick = () => {
+  if (!S) return;
+  const url = `${location.origin}${location.pathname.replace(/teacher\/?$/, '')}answer?c=${encodeURIComponent(S.room)}`;
+  $('ansUrl').textContent = url.replace(/^https?:\/\//, '');
+  $('ansQr').src = `qr?p=answer&c=${encodeURIComponent(S.room)}`;
+  $('ansBox').classList.toggle('hide');
+};
+$('ansClose').onclick = () => $('ansBox').classList.add('hide');
 $('rightBtn').onclick = () => cmd('tch:judge', { correct: true });
 $('wrongBtn').onclick = () => cmd('tch:judge', { correct: false });
 $('qrBtn').onclick = () => { if (S && S.phase !== 'lobby') { lobbyForced = !lobbyForced; renderUI(); } };
@@ -697,7 +738,7 @@ document.body.appendChild(idleBox);
 }, true));
 setInterval(() => {
   if (idleOff) return;
-  if (S && ['word', 'hint', 'vote', 'defense', 'revote', 'reveal', 'guess', 'result'].includes(S.phase)) { idleLast = Date.now(); return; }
+  if (S && ['word', 'hint', 'lapBreak', 'vote', 'voted', 'defense', 'revote', 'reveal', 'guess', 'result'].includes(S.phase)) { idleLast = Date.now(); return; }
   if (Date.now() - idleLast < IDLE_MS) return;
   idleOff = true; idleBox.style.display = 'flex'; socket.disconnect();
 }, 30000);

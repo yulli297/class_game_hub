@@ -282,6 +282,11 @@ function render() {
       ${timerHtml(S.config.hintSec)}
       ${me.out ? '' : `<div class="hintBox" style="margin-top:12px"><input id="hintIn" maxlength="${S.config.hintMax}" placeholder="힌트를 미리 생각해서 써 두세요" autocomplete="off">
       <div class="row"><span class="cnt" id="hintCnt"></span><button class="btn" id="hintBtn" ${mine && !S.paused ? '' : 'disabled'}>힌트 내기</button></div></div>`}</div>`;
+  } else if (ph === 'lapBreak') {
+    left = `${wordCard('small')}<div class="panel"><div class="phaseTitle">${S.lapBreak.next - 1}바퀴 끝!</div><div class="phaseText">오른쪽 힌트판을 보며 모둠 친구들과 의논해요.<br>어느 모둠 힌트가 수상한가요? 다음 바퀴 힌트도 미리 생각해 두세요.<br><span class="muted">선생님이 ${S.lapBreak.next}바퀴를 시작하면 이어서 진행돼요.</span></div>
+      ${me.out ? '' : `<div class="hintBox" style="margin-top:12px"><input id="hintIn" maxlength="${S.config.hintMax}" placeholder="다음 힌트를 미리 써 두세요" autocomplete="off"><div class="row"><span class="cnt" id="hintCnt"></span><button class="btn" id="hintBtn" disabled>힌트 내기</button></div></div>`}</div>`;
+  } else if (ph === 'voted') {
+    left = `<div class="panel"><div class="phaseTitle">투표 끝!</div><div class="phaseText">두근두근… 선생님이 결과를 공개할 때까지 기다려요.<br>앞 화면을 보세요!</div></div>`;
   } else if (ph === 'vote' || ph === 'revote') {
     const v = S.vote;
     const title = ph === 'revote' ? '재투표! 동점 모둠 중에서 골라요' : '라이어 모둠은 누구일까요?';
@@ -372,7 +377,7 @@ document.body.appendChild(idleBox);
 }, true));
 setInterval(() => {
   if (idleOff) return;
-  if (S && ['word', 'hint', 'vote', 'defense', 'revote', 'reveal', 'guess', 'result'].includes(S.phase)) { idleLast = Date.now(); return; }
+  if (S && ['word', 'hint', 'lapBreak', 'vote', 'voted', 'defense', 'revote', 'reveal', 'guess', 'result'].includes(S.phase)) { idleLast = Date.now(); return; }
   if (Date.now() - idleLast < IDLE_MS) return;
   idleOff = true; idleBox.style.display = 'flex'; socket.disconnect();
 }, 30000);
