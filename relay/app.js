@@ -15,7 +15,7 @@
 //  · 쓰던 글은 수시로 서버에 임시 저장돼서, 시간이 끝나면 쓰던 데까지 제출돼요.
 // =====================================================
 const express = require('express');
-const limit = require('../classLimit');   // 동시 사용 반 수 제한 (모든 게임 합계)
+const limit = require('../classLimit');   // 동시 사용 반 수 제한 (게임마다 6반)
 const path = require('path');
 const crypto = require('crypto');
 const QRCode = require('qrcode');

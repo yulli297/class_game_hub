@@ -9,7 +9,7 @@
 //    같은 이름으로 다시 들어오면 원래 학생(점수 그대로)으로 이어져요.
 // =====================================================
 const express = require('express');
-const limit = require('../classLimit');   // 동시 사용 반 수 제한 (모든 게임 합계)
+const limit = require('../classLimit');   // 동시 사용 반 수 제한 (게임마다 6반)
 const path = require('path');
 const crypto = require('crypto');
 const QRCode = require('qrcode');

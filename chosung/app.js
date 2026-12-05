@@ -8,7 +8,7 @@
 //  · 정답 인정 범위: 전체 단어 / 고유어만 / 한자어만 (표준국어대사전 기준)
 // =====================================================
 const express = require('express');
-const limit = require('../classLimit');   // 동시 사용 반 수 제한 (모든 게임 합계)
+const limit = require('../classLimit');   // 동시 사용 반 수 제한 (게임마다 6반)
 const path = require('path');
 const crypto = require('crypto');
 const QRCode = require('qrcode');

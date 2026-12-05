@@ -16,7 +16,7 @@ const QRCode = require('qrcode');
 const { TOPICS } = require('./words');
 const BAD = require('../relay/words');   // 비속어 목록은 릴레이 이야기와 같이 써요
 
-const limit = require('../classLimit');   // 동시 사용 반 수 제한 (모든 게임 합계)
+const limit = require('../classLimit');   // 동시 사용 반 수 제한 (게임마다 6반)
 
 module.exports = function mount(app, nsp, testConfig) {
 

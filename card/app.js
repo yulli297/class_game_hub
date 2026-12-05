@@ -9,7 +9,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const express = require('express');
-const limit = require('../classLimit');   // 동시 사용 반 수 제한 (모든 게임 합계)
+const limit = require('../classLimit');   // 동시 사용 반 수 제한 (게임마다 6반)
 const QRCode = require('qrcode');
 
 const { CONFIG, CARDS, BASE_DECK, CHOICE_POOL, DROUGHT_POOL } = require('./game/cards');
