@@ -8,6 +8,7 @@
 //  · 정답 인정 범위: 전체 단어 / 고유어만 / 한자어만 (표준국어대사전 기준)
 // =====================================================
 const express = require('express');
+const limit = require('../classLimit');   // 동시 사용 반 수 제한 (모든 게임 합계)
 const path = require('path');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
@@ -218,6 +219,8 @@ function addToken(k) {
 const R = k => RULES[k.type];
 const CH = k => 'k:' + k.key;              // 반 전체 (학생 + 교사)
 const TCH = k => 'k:' + k.key + ':t';      // 반 교사
+// 동시 사용 반 수 제한에 이 게임의 반 목록을 알려 줌
+limit.register('chosung', () => [...classes.values()].map(k => ({ id: k.key, online: io.adapter.rooms.get(CH(k))?.size || 0, last: k.lastActive })));
 const RCH = (k, id) => 'k:' + k.key + ':r' + id; // 반 안의 게임 방
 const unit = (k, n) => k.type === 'team' ? `${n}모둠` : `${n}번`;
 
@@ -482,6 +485,7 @@ io.on('connection', (socket) => {
     if (socket.data.kid !== k.id) {
       if (tooMany()) return cb({ ok: false, msg: '너무 많이 시도했어요. 1분 뒤에 다시 해 주세요.' });
       if (String((data && data.pw) || '').trim() !== k.spw) { failed(); return cb({ ok: false, badPw: true, msg: '학급 비밀번호가 맞지 않아요.' }); }
+      const lim = limit.check('chosung', k.key); if (lim) return cb({ ok: false, full: true, msg: lim });
       leaveCurrent(); socket.data.key = k.key; socket.data.kid = k.id; socket.join(CH(k));
     }
     socket.leave('browse');
@@ -638,6 +642,7 @@ io.on('connection', (socket) => {
     if (!SPW_RE.test(spw)) return cb({ ok: false, msg: '학급 비밀번호는 띄어쓰기 없이 2~20자로 정해 주세요. (예: 숫자 4자리)' });
     if (classes.has(keyOf(name))) return cb({ ok: false, msg: '이미 열려 있는 반 이름이에요. 우리 반이면 「우리 반 들어가기」로 들어가고, 아니면 다른 이름을 써 주세요.' });
     if (classes.size >= CONFIG.MAX_CLASSES) return cb({ ok: false, msg: '지금 열린 반이 너무 많아요. 잠시 뒤에 다시 해 주세요.' });
+    const lim = limit.check('chosung', null); if (lim) return cb({ ok: false, full: true, msg: lim });
     const k = createClass(name, pw, spw);
     cb({ ok: true, name: k.name, token: addToken(k) });
   });
@@ -658,6 +663,7 @@ io.on('connection', (socket) => {
     const token = String((data && data.token) || '');
     if (!k || !k.tokens.has(token)) return cb({ ok: false, msg: k ? '다시 로그인해 주세요.' : '반이 닫혔거나 서버가 다시 켜져서 반이 없어요. 반을 다시 만들어 주세요.' });
     if (socket.data.kid !== k.id || socket.data.role !== 'teacher') {
+      const lim = limit.check('chosung', k.key); if (lim) return cb({ ok: false, full: true, msg: lim });
       leaveCurrent();
       socket.data.key = k.key; socket.data.kid = k.id; socket.data.role = 'teacher';
       socket.join(CH(k)); socket.join(TCH(k));

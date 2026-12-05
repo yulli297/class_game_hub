@@ -9,6 +9,7 @@
 //      주소/auction/  → 지구 사수! 4X4 실천 비밀 경매 (모둠 비밀 입찰) 교사: 주소/auction/teacher
 //      주소/liar/     → 동물 탐정 라이어 게임 (모둠 대항, 3D)         교사: 주소/liar/teacher
 //  · 게임마다 실시간 연결 통로(Socket.io 네임스페이스)를 따로 써서 서로 섞이지 않아요.
+//  · 모든 게임을 합쳐 동시에 쓰는 반은 최대 7반 (classLimit.js, 환경변수 MAX_CLASSES로 바꿀 수 있음)
 //  · 비밀번호는 Render 환경변수로 넣어요 (두 게임이 같이 씀): TEACHER_PASSWORD, ADMIN_PASSWORD
 //    초성 퀴즈 사전 키: STDICT_KEY (표준국어대사전), OPENDICT_KEY (우리말샘, 비상용)
 //  실행: npm install → npm start  (기본 주소 http://localhost:3000)
@@ -54,6 +55,8 @@ for (const g of GAMES) {
   app.use(g.base, router);
 }
 app.get('/health', (req, res) => res.send('ok'));
+// 지금 쓰고 있는 반 수 확인용 (예: {"active":3,"max":7})
+app.get('/usage', (req, res) => res.json(require('./classLimit').usage()));
 app.get('/favicon.ico', (req, res) => res.redirect('/card/img/icon-192.png'));   // 주소창 아이콘
 app.use(express.static(path.join(__dirname, 'public')));   // 첫 화면
 

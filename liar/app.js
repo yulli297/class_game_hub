@@ -16,6 +16,8 @@ const QRCode = require('qrcode');
 const { TOPICS } = require('./words');
 const BAD = require('../relay/words');   // 비속어 목록은 릴레이 이야기와 같이 써요
 
+const limit = require('../classLimit');   // 동시 사용 반 수 제한 (모든 게임 합계)
+
 module.exports = function mount(app, nsp, testConfig) {
 
 /* ---------- 설정 (여기 숫자만 바꾸면 규칙이 바뀌어요) ---------- */
@@ -114,6 +116,10 @@ function newRoom(code) {
   };
 }
 function getRoom(code) { const r = rooms[code]; if (r) r.touched = Date.now(); return r; }
+// 동시 사용 반 수 제한에 이 게임의 방 목록을 알려 줌 (모둠 기기 + TV 화면 + 정답 확인 화면)
+const roomSize = ch => nsp.adapter.rooms.get(ch)?.size || 0;
+limit.register('liar', () => Object.values(rooms).map(r => ({ id: r.code,
+  online: roomSize(SR(r.code)) + roomSize(TV(r.code)) + roomSize(AN(r.code)), last: r.touched })));
 function connectedTeams(r) {
   return TEAM_LIST.filter(t => { const s = nsp.adapter.rooms.get(ST(r.code, t)); return s && s.size > 0; });
 }
@@ -372,7 +378,10 @@ nsp.on('connection', socket => {
   });
 
   socket.on('pad:join', ({ room, team } = {}, cb) => {
-    const r = getRoom(cleanRoom(room));
+    const code0 = cleanRoom(room);
+    const lim = rooms[code0] && socket.data.room !== code0 ? limit.check('liar', code0) : '';   // 사용 시간 갱신 전에 확인
+    if (lim) return ok(cb, { ok: false, full: true, msg: lim });
+    const r = getRoom(code0);
     team = Number(team);
     if (!r || !TEAM_LIST.includes(team)) return ok(cb, { ok: false, msg: '들어갈 수 없어요. 방 코드를 다시 확인하세요.' });
     for (const s of [...socket.rooms]) if (s.startsWith('S:')) socket.leave(s);
@@ -453,6 +462,8 @@ nsp.on('connection', socket => {
     const code = cleanRoom(room);
     if (!code) return ok(cb, { ok: false, msg: '방 코드를 입력하세요. (예: 6-3)' });
     let existed = !!rooms[code];
+    const lim = socket.data.room !== code ? limit.check('liar', existed ? code : null) : '';
+    if (lim) return ok(cb, { ok: false, full: true, msg: lim });
     if (!existed) {
       if (Object.keys(rooms).length >= CONFIG.MAX_ROOMS) return ok(cb, { ok: false, msg: '열린 방이 너무 많아요. 잠시 후 다시 시도하세요.' });
       rooms[code] = newRoom(code);

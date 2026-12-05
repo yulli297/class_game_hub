@@ -1,0 +1,40 @@
+// =============================================================
+//  동시 사용 반 수 제한 (모든 게임 합계)
+//  · 서버 하나를 여러 게임이 같이 쓰므로, 지금 '쓰고 있는' 반을 게임 구분 없이 모두 세요.
+//  · 쓰고 있는 반 = 지금 접속한 기기가 1대라도 있거나, 마지막 사용 후 5분이 안 지난 반
+//    (새로고침·잠깐 끊김 때 자리를 뺏기지 않게 5분 여유를 둬요)
+//  · 이미 쓰고 있는 반에 들어가는 건 언제나 되고,
+//    새 반을 만들거나 쉬고 있던 반을 다시 깨울 때만 자리가 있는지 확인해요.
+//  · 최대 반 수는 Render 환경변수 MAX_CLASSES로 바꿀 수 있어요 (없으면 7반)
+// =============================================================
+const MAX = Math.max(1, parseInt(process.env.MAX_CLASSES, 10) || 7);
+const GRACE_MS = 5 * 60 * 1000;
+
+const games = new Map();   // 게임 이름 -> () => [{ id, online, last }]
+
+// 각 게임이 자기 반 목록을 알려 주는 함수를 등록해요
+function register(game, listFn) { games.set(game, listFn); }
+
+function activeIds() {
+  const now = Date.now(), out = new Set();
+  for (const [game, fn] of games) {
+    let list = [];
+    try { list = fn() || []; } catch (e) { console.error('[반 수 제한] 목록 오류', game, e); }
+    for (const c of list) if (c.online > 0 || now - (c.last || 0) < GRACE_MS) out.add(game + ':' + c.id);
+  }
+  return out;
+}
+
+// 들어가도 되면 '' / 자리가 없으면 안내 문구
+// id: 들어가려는 반 (새로 만드는 반이면 비워 둠)
+function check(game, id) {
+  const act = activeIds();
+  if (id != null && act.has(game + ':' + id)) return '';
+  if (act.size < MAX) return '';
+  console.log(`[반 수 제한] ${game} 입장 막음 (지금 쓰는 반 ${act.size}/${MAX})`);
+  return `지금 공놀이 게임을 쓰고 있는 반이 많아요 (최대 ${MAX}반). 다른 반 수업이 끝나면 들어올 수 있어요. 몇 분 뒤에 다시 해 주세요.`;
+}
+
+function usage() { return { active: activeIds().size, max: MAX }; }
+
+module.exports = { register, check, usage, MAX };

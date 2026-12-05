@@ -9,6 +9,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const express = require('express');
+const limit = require('../classLimit');   // 동시 사용 반 수 제한 (모든 게임 합계)
 const QRCode = require('qrcode');
 
 const { CONFIG, CARDS, BASE_DECK, CHOICE_POOL, DROUGHT_POOL } = require('./game/cards');
@@ -83,6 +84,9 @@ const SPW_RE = /^\S{2,20}$/; // 학급 비밀번호 (보통 숫자 4자리)
 const classes = new Map();   // key(소문자 이름) -> 반
 const battles = new Map();   // id -> { id, key, battle, nums: [numA, numB|null], timer, botTimer, remainingUntil, phase }
 let battleSeq = 0;
+// 동시 사용 반 수 제한에 이 게임의 반 목록을 알려 줌
+limit.register('card', () => [...classes.values()].map(c => ({ id: c.key,
+  online: (io.adapter.rooms.get(SCH(c))?.size || 0) + (io.adapter.rooms.get(TCH(c))?.size || 0), last: c.lastActive })));
 
 function cleanName(s) { return String(s || '').normalize('NFC').replace(/\s/g, ''); }
 function keyOf(name) { return cleanName(name).toLowerCase(); }
@@ -321,6 +325,7 @@ io.on('connection', socket => {
     if (socket.data.kid !== cls.id || socket.data.teacher) {
       if (tooMany()) return cb({ ok: false, msg: '너무 많이 시도했어요. 1분 뒤에 다시 해 주세요.' });
       if (String((data && data.pw) || '').trim() !== cls.spw) { failed(); return cb({ ok: false, badPw: true, msg: '학급 비밀번호가 맞지 않아요.' }); }
+      const lim = limit.check('card', cls.key); if (lim) return cb({ ok: false, full: true, msg: lim });
       leaveCurrent(); socket.data.key = cls.key; socket.data.kid = cls.id; socket.join(SCH(cls));
     }
     socket.leave('browse');
@@ -431,6 +436,7 @@ io.on('connection', socket => {
     if (!unitIds.length) return cb({ ok: false, msg: '문제로 낼 단원을 하나 이상 골라 주세요.' });
     if (classes.has(keyOf(name))) return cb({ ok: false, msg: '이미 열려 있는 반 이름이에요. 우리 반이면 「우리 반 들어가기」로 들어가고, 아니면 다른 이름을 써 주세요.' });
     if (classes.size >= ROOM.MAX_CLASSES) return cb({ ok: false, msg: '지금 열린 반이 너무 많아요. 잠시 뒤에 다시 해 주세요.' });
+    const lim = limit.check('card', null); if (lim) return cb({ ok: false, full: true, msg: lim });
     const cls = createClass({ name, pw, spw, size, mode: data.mode, unitIds });
     cb({ ok: true, name: cls.code, token: addToken(cls) });
   });
@@ -447,6 +453,7 @@ io.on('connection', socket => {
     const cls = classes.get(keyOf(data.name)), token = String(data.token || '');
     if (!cls || !cls.tokens.has(token)) return cb({ ok: false, msg: cls ? '다시 로그인해 주세요.' : '반이 닫혔거나 서버가 다시 켜져서 반이 없어요. 반을 다시 만들어 주세요.' });
     if (socket.data.kid !== cls.id || !socket.data.teacher) {
+      const lim = limit.check('card', cls.key); if (lim) return cb({ ok: false, full: true, msg: lim });
       leaveCurrent();
       socket.data.key = cls.key; socket.data.kid = cls.id; socket.data.teacher = true; socket.join(TCH(cls));
     }

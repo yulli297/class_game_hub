@@ -312,7 +312,7 @@ $('gateForm').addEventListener('submit', e => {
 function enter(a) {
   socket.emit('teacherJoin', a, res => {
     if (res && res.ok) { inClass = true; $('head').classList.remove('hide'); $('className').textContent = res.name; }
-    else { saveAuth(null); showAuth(res && res.msg); }
+    else { if (!(res && res.full)) saveAuth(null); showAuth(res && res.msg); }   // 반 수 제한이면 로그인은 남겨 둠
   });
 }
 $('createForm').addEventListener('submit', e => {

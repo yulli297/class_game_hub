@@ -209,7 +209,7 @@ $('loginForm').onsubmit = e => {
 };
 function enter(a) {
   socket.emit('teacherJoin', a, r => {
-    if (!r.ok) { auth = null; ls.del('cardTeacher'); return showAuth(r.msg); }
+    if (!r.ok) { auth = null; if (!r.full) ls.del('cardTeacher'); return showAuth(r.msg); }   // 반 수 제한이면 로그인은 남겨 둠
     auth = a; ls.set('cardTeacher', a); inClass = true; UNITS = r.units || UNITS; editUnits = null; showOnly('main');
   });
 }

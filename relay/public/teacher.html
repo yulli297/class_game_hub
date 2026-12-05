@@ -261,7 +261,7 @@
   function enter(a) {
     socket.emit('teacherJoin', a, res => {
       if (res && res.ok) { inClass = true; document.querySelectorAll('[data-classname]').forEach(el => el.textContent = res.name); }
-      else { saveAuth(null); showAuth(res && res.msg); }
+      else { if (!(res && res.full)) saveAuth(null); showAuth(res && res.msg); }   // 반 수 제한이면 로그인은 남겨 둠
     });
   }
   $('form-create').addEventListener('submit', e => {
