@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>육각 수학 영토전 · 교사 화면</title>
+<base href="/hexmath/">
+<link rel="stylesheet" href="style.css">
+<style>
+  .ov-btns{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}
+  .log{margin:.4rem 0 0;padding-left:1.1rem;font-size:.86rem;font-weight:700;color:var(--ink2);display:flex;flex-direction:column;gap:.2rem}
+  .lobby-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+  .qr-modal-img{width:min(58vh,420px);aspect-ratio:1;display:block;margin:0 auto;background:#fff;border-radius:14px;padding:8px;border:1px solid var(--border)}
+  .qr-modal-code{text-align:center;font-size:clamp(2.4rem,5vw,4rem);font-weight:900;letter-spacing:.12em;margin-top:.4rem}
+  .qr-modal-url{text-align:center;color:var(--muted);font-weight:700;word-break:break-all}
+  .rs-item .ans{font-size:.95rem}
+  .fx-mini{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.4rem}
+  .round-stats{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.4rem}
+  .board-col .card-head h3{font-size:1.1rem}
+  #toasts{position:fixed}
+  .key-prob .choice-grid{grid-template-columns:repeat(4,1fr)}
+  body.display-mode .rs-item{font-size:1.05rem}
+  body.display-mode .board-col .card-head h3{font-size:1.4rem}
+  .tv-wait{font-size:1.3rem;justify-content:center;padding:.6rem}
+</style>
+</head>
+<body>
+<div id="toasts" class="toast-stack"></div>
+
+<!-- ===== 로그인 / 방 열기 ===== -->
+<section id="scrLogin" class="screen" hidden>
+  <div class="hero">
+    <div class="hero-grid">
+      <div class="banner" data-img="img/banner.svg" id="loginBanner">
+        <div class="banner-title"><h1>육각 수학 영토전</h1><p>모둠 대항 · 6학년 수학 단답형 땅따먹기</p></div>
+      </div>
+      <form class="card form-card" id="loginForm" autocomplete="off">
+        <h2>교사 화면 · 방 열기</h2>
+        <div class="field">
+          <label for="inRoom">방 코드 (비워 두면 4자리 숫자로 자동)</label>
+          <input id="inRoom" class="inp code" maxlength="20" placeholder="예: 6반" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="inPw">교사 비밀번호</label>
+          <input id="inPw" class="inp" type="password" placeholder="서버에 정해 둔 비밀번호" autocomplete="off">
+        </div>
+        <div id="loginMsg" class="msg"></div>
+        <button class="btn gold lg block" type="submit" id="loginBtn">방 열기 / 이어하기</button>
+        <p class="small muted">같은 방 코드를 다시 입력하면 진행 중인 방에 이어서 들어가요. 새로고침해도 자동으로 다시 연결돼요.</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 대기실 (로비) ===== -->
+<section id="scrLobby" class="screen" hidden>
+  <header class="topbar">
+    <div class="brand"><span class="logo"></span>육각 수학 영토전</div>
+    <span class="badge soft">대기실</span>
+    <span class="spacer"></span>
+    <button class="icon-btn" data-act="mute" title="소리 켜기/끄기"></button>
+    <button class="icon-btn" data-act="fs" title="전체 화면 (F)">⛶</button>
+    <button class="btn sm ghost t-only" data-act="logout">로그아웃</button>
+  </header>
+  <div class="t-lobby">
+    <div class="settings-col t-only">
+      <div class="card">
+        <div class="card-head"><h3>⚙️ 게임 설정</h3></div>
+        <div class="set-row"><h4>모둠 수</h4><div class="seg" id="segTeams"></div></div>
+        <div class="set-row" style="margin-top:.5rem"><h4>라운드 수</h4><div class="seg" id="segRounds"></div><span class="small muted">5라운드마다 ★보너스 심화 문제</span></div>
+        <div class="set-row" style="margin-top:.5rem"><h4>풀이 시간</h4><div class="seg" id="segSec"></div><span class="small muted">보너스 라운드는 1.25배</span></div>
+      </div>
+      <div class="card lp">
+        <div class="card-head"><h3>📚 출제 차시 고르기</h3><span class="spacer"></span><span class="lp-count" id="lpCount"></span></div>
+        <div class="lp-top">
+          <div class="lp-tabs" id="lpTabs"><button type="button" data-sem="1">1학기</button><button type="button" data-sem="2">2학기</button></div>
+          <span class="spacer"></span>
+          <button type="button" class="btn sm" data-lp="all">이 학기 전체 선택</button>
+          <button type="button" class="btn sm" data-lp="semnone">이 학기 해제</button>
+          <button type="button" class="btn sm danger" data-lp="none">전체 해제</button>
+        </div>
+        <p class="small muted" style="margin:0">단원 체크 = 그 단원 7차시 모두 · 단원 이름을 누르면 차시를 하나씩 고를 수 있어요.</p>
+        <div class="lp-units" id="lpUnits"></div>
+      </div>
+    </div>
+    <div class="join-col">
+      <div class="card">
+        <div class="join-top">
+          <div style="min-width:0">
+            <div class="muted" style="font-weight:800">방 코드</div>
+            <div class="big-code" id="bigCode"></div>
+            <div class="url-row"><code id="joinUrl"></code><button type="button" class="btn sm t-only" data-act="copy">주소 복사</button></div>
+          </div>
+          <div class="qr-box"><img id="qrImg" alt="학생 입장 QR 코드"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>👥 모둠 입장 현황</h3><span class="spacer"></span><span class="badge" id="onlineCnt"></span></div>
+        <div class="team-cards" id="teamCards"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>출제 범위</h3></div>
+        <div class="lesson-sum" id="lobbySum"></div>
+      </div>
+      <div id="lobbyNotice"></div>
+      <div class="card t-only">
+        <div class="lobby-actions">
+          <button type="button" class="btn" data-act="display">📺 TV 발표 화면 새 창</button>
+          <button type="button" class="btn" data-act="restore">📂 백업 불러오기</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn danger sm" data-act="closeRoom">수업 끝 · 방 닫기</button>
+        </div>
+        <div id="lobbyMsg" class="msg" style="margin-top:.5rem"></div>
+        <button type="button" class="btn gold xl block" id="btnStart" style="margin-top:.6rem">▶ 게임 시작</button>
+      </div>
+      <div class="card d-only"><div class="wait-note tv-wait"><span class="spinner"></span>태블릿으로 QR을 찍거나 방 코드를 입력해 모둠을 골라요!</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 게임 진행 ===== -->
+<section id="scrGame" class="screen" hidden>
+  <header class="topbar">
+    <div class="brand"><span class="logo"></span>육각 수학 영토전</div>
+    <span class="room-chip">방 <b id="gRoom"></b></span>
+    <span class="round-chip" id="gRound"></span>
+    <span class="badge gold" id="gBonus" hidden>★ 보너스 도전</span>
+    <span class="phase-chip" id="gPhase"></span>
+    <span class="spacer"></span>
+    <span class="timer idle" id="timer">--:--</span>
+    <button class="icon-btn" data-act="mute" title="소리 켜기/끄기"></button>
+    <button class="icon-btn" data-act="fs" title="전체 화면 (F)">⛶</button>
+    <button class="icon-btn" data-act="qr" title="입장 QR 보기">QR</button>
+  </header>
+  <div class="timer-bar" id="timerBar"><i style="width:0%"></i></div>
+  <div class="t-layout">
+    <div class="board-col card board-card">
+      <div class="card-head"><h3 id="boardTitle"></h3><span class="spacer"></span><span class="badge soft" id="boardSub"></span></div>
+      <div class="hexboard" id="board"></div>
+      <div class="legend" id="legendGame"></div>
+    </div>
+    <div class="side-col">
+      <div class="card">
+        <div class="card-head"><h3>🏅 점수판</h3><span class="spacer"></span><span class="small muted" id="emptyCnt"></span></div>
+        <div class="sb" id="sb"></div>
+      </div>
+      <div class="card" id="roundInfo"></div>
+      <div class="card t-only">
+        <div class="card-head"><h3>🎛️ 교사 컨트롤</h3></div>
+        <div class="ctrl-grid">
+          <button type="button" class="btn" id="cAdd">⏱ +20초</button>
+          <button type="button" class="btn" id="cClose">⏹ 즉시 마감</button>
+          <button type="button" class="btn gold lg wide" id="cNext">다음 라운드 ▶</button>
+          <button type="button" class="btn wide" id="cKey">📖 정답·해설 보기</button>
+          <button type="button" class="btn" id="cSave">💾 백업 저장</button>
+          <button type="button" class="btn" data-act="restore">📂 복원</button>
+          <button type="button" class="btn danger" id="cEnd">🏁 게임 끝내기</button>
+          <button type="button" class="btn danger" id="cReset">↩ 처음으로</button>
+          <button type="button" class="btn sm wide" data-act="display">📺 TV 발표 화면 새 창</button>
+        </div>
+        <div id="ctrlMsg" class="msg" style="margin-top:.4rem"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 최종 결과 ===== -->
+<section id="scrOver" class="screen" hidden>
+  <header class="topbar">
+    <div class="brand"><span class="logo"></span>육각 수학 영토전</div>
+    <span class="room-chip">방 <b id="oRoom"></b></span>
+    <span class="badge gold">🏆 최종 결과</span>
+    <span class="small muted" id="overReason"></span>
+    <span class="spacer"></span>
+    <button class="icon-btn" data-act="mute" title="소리 켜기/끄기"></button>
+    <button class="icon-btn" data-act="fs" title="전체 화면 (F)">⛶</button>
+  </header>
+  <div class="over-layout">
+    <div class="over-side">
+      <div class="card"><div class="card-head"><h3>🏆 시상대</h3></div><div class="podium" id="podium"></div></div>
+      <div class="card"><table class="final" id="finalTable"></table></div>
+      <div class="card t-only">
+        <div class="ctrl-grid">
+          <button type="button" class="btn gold lg wide" id="oNew">↩ 새 게임 준비 (대기실로)</button>
+          <button type="button" class="btn" id="oSave">💾 백업 저장</button>
+          <button type="button" class="btn danger" data-act="closeRoom">수업 끝 · 방 닫기</button>
+        </div>
+      </div>
+    </div>
+    <div class="card board-card"><div class="card-head"><h3>🗺️ 완성된 영토 지도</h3></div><div class="hexboard" id="overBoard"></div><div class="legend" id="legendOver"></div></div>
+  </div>
+</section>
+
+<!-- ===== 정답·해설 모달 (교사 전용) ===== -->
+<div class="modal-back" id="keyModal" hidden>
+  <div class="modal">
+    <div class="modal-head"><h2 id="keyTitle">📖 정답·해설</h2><button type="button" class="icon-btn" data-close="keyModal">✕</button></div>
+    <div class="modal-body" id="keyBody"></div>
+    <div class="modal-foot"><span class="small muted" style="margin-right:auto">이 창은 교사 화면에만 보여요. TV 발표 화면에는 나오지 않아요.</span><button type="button" class="btn primary" data-close="keyModal">닫기</button></div>
+  </div>
+</div>
+
+<!-- ===== QR 모달 ===== -->
+<div class="modal-back" id="qrModal" hidden>
+  <div class="modal sm">
+    <div class="modal-head"><h2>📱 모둠 기기 입장</h2><button type="button" class="icon-btn" data-close="qrModal">✕</button></div>
+    <div class="modal-body">
+      <img class="qr-modal-img" id="qrBig" alt="입장 QR 코드">
+      <div class="qr-modal-code" id="qrCode"></div>
+      <div class="qr-modal-url" id="qrUrl"></div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<div id="overlayRoot"></div>
+<div class="net-banner" id="net" hidden>연결이 끊겼어요. 다시 연결하는 중…</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  'use strict';
+  const H = window.HexCommon, $ = H.$, esc = H.esc;
+  const qs = new URLSearchParams(location.search);
+  const DISPLAY = qs.get('view') === 'display';
+  const DCODE = String(qs.get('c') || '').trim();
+  const SKEY = 'hexmath.teacher', LKEY = 'hexmath.teacher.lessons';
+  if (DISPLAY) { document.body.classList.add('display-mode'); document.title = '육각 수학 영토전 · TV 발표 화면'; }
+  H.useMuteKey(DISPLAY ? 'display' : 'teacher');
+
+  let S = null, session = DISPLAY ? null : H.store(SKEY), catalog = null, sem = 1;
+  const openUnits = new Set();
+  let lessonSel = new Set(), lessonDirty = false, lessonTimer = null, savedApplied = false;
+  let ended = false, lastTick = -1, keySig = '', dispRetry = null;
+
+  const socket = io('/hexmath');
+
+  /* ---------- 공통 도구 ---------- */
+  const toast = (t, k, ms) => H.toast($('#toasts'), t, k, ms);
+  function setMsg(el, text, kind) { if (!el) return; el.textContent = text || ''; el.className = 'msg' + (text && kind ? ' ' + kind : ''); }
+  function call(ev, data) {
+    return new Promise(res => {
+      let done = false;
+      const to = setTimeout(() => { if (!done) { done = true; res({ ok: false, msg: '서버 응답이 없어요. 인터넷 연결을 확인해 주세요.' }); } }, 9000);
+      socket.emit(ev, data || {}, r => { if (done) return; done = true; clearTimeout(to); res(r || { ok: false, msg: '응답이 비어 있어요.' }); });
+    });
+  }
+  async function tcall(ev, data) {
+    const r = await call(ev, data);
+    if (!r.ok && r.auth) authLost(r.msg);
+    return r;
+  }
+  const joinUrl = code => `${location.origin}/hexmath/?c=${encodeURIComponent(code)}`;
+  const qrSrc = code => `/hexmath/qr?c=${encodeURIComponent(code)}`;
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const SCREENS = ['scrLogin', 'scrLobby', 'scrGame', 'scrOver'];
+  function show(id) { for (const s of SCREENS) $('#' + s).hidden = s !== id; }
+
+  document.querySelectorAll('.logo').forEach(el => { el.innerHTML = H.LOGO_SVG; });
+  $('#loginBanner').insertAdjacentHTML('afterbegin', H.bannerSvg());
+  const LEGEND = `<span><i class="lg-empty"></i>빈 칸</span><span><i style="background:#2E7CF6"></i>모둠 땅 (일반 1점)</span><span><i class="lg-gold"></i>★ 황금 칸 2점</span><span>⌂ 시작 거점</span><span class="muted">땅이 막혀 고립되면 맵의 아무 빈 칸이나 고를 수 있어요</span>`;
+  $('#legendGame').innerHTML = LEGEND;
+  $('#legendOver').innerHTML = LEGEND;
+  H.upgradeImages();
+
+  function updateMuteIcons() { document.querySelectorAll('[data-act="mute"]').forEach(b => { b.textContent = H.isMuted() ? '🔇' : '🔊'; }); }
+  updateMuteIcons();
+
+  /* ---------- 오버레이 (시스템 안내) ---------- */
+  function overlay(title, msg, btns) {
+    const root = $('#overlayRoot');
+    root.innerHTML = `<div class="overlay"><div class="card"><h2>${esc(title)}</h2><p>${esc(msg)}</p><div class="ov-btns"></div></div></div>`;
+    const box = root.querySelector('.ov-btns');
+    for (const b of btns || []) {
+      const el = document.createElement('button');
+      el.type = 'button'; el.className = 'btn ' + (b.cls || 'primary lg'); el.textContent = b.label; el.onclick = b.fn;
+      box.appendChild(el);
+    }
+  }
+  function closeOverlay() { $('#overlayRoot').innerHTML = ''; }
+
+  /* ---------- 로그인 · 복구 ---------- */
+  function showLogin(msg, room) {
+    S = null;
+    if (DISPLAY) return;
+    show('scrLogin');
+    if (room) $('#inRoom').value = room;
+    setMsg($('#loginMsg'), msg || '', msg ? 'err' : '');
+  }
+  function authLost(msg) {
+    const room = (session && session.room) || (S && S.room) || '';
+    session = null; H.store(SKEY, null);
+    showLogin(msg || '교사 인증이 필요해요. 다시 들어와 주세요.', room);
+  }
+  async function resume() {
+    const r = await call('teacher:resume', { room: session.room, token: session.token });
+    if (r.ok) { closeOverlay(); return; }
+    if (r.full) { overlay('지금은 들어갈 수 없어요', r.msg || '', [{ label: '다시 시도', fn: () => { closeOverlay(); resume(); } }]); return; }
+    const room = session.room;
+    session = null; H.store(SKEY, null);
+    showLogin(r.msg || '다시 로그인해 주세요.', room);
+  }
+  $('#loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = $('#loginBtn');
+    btn.disabled = true;
+    setMsg($('#loginMsg'), '방을 여는 중…', 'info');
+    const r = await call('teacher:create', { room: $('#inRoom').value, password: $('#inPw').value });
+    btn.disabled = false;
+    if (!r.ok) return setMsg($('#loginMsg'), r.msg || '방을 열지 못했어요.', 'err');
+    session = { room: r.room, token: r.token };
+    H.store(SKEY, session);
+    $('#inPw').value = '';
+    setMsg($('#loginMsg'), '');
+    savedApplied = false;
+    toast(r.existed ? `${r.room} 방에 다시 들어왔어요.` : `${r.room} 방을 열었어요!`, 'ok');
+  });
+
+  /* ---------- TV 발표 화면 ---------- */
+  async function joinDisplay() {
+    clearTimeout(dispRetry);
+    if (ended) return;
+    if (!DCODE) { overlay('방 코드가 없어요', '교사 화면의 [TV 발표 화면 새 창] 버튼으로 열어 주세요.', []); return; }
+    const r = await call('display:join', { room: DCODE });
+    if (r.ok) { closeOverlay(); return; }
+    overlay('발표 화면을 열 수 없어요', r.msg || '', [{ label: '다시 시도', fn: () => { closeOverlay(); joinDisplay(); } }]);
+    dispRetry = setTimeout(joinDisplay, 6000);
+  }
+
+  /* ---------- 소켓 ---------- */
+  socket.on('connect', () => {
+    $('#net').hidden = true;
+    if (ended) return;
+    if (DISPLAY) joinDisplay();
+    else if (session) resume();
+    else showLogin();
+  });
+  socket.on('disconnect', () => { if (!ended) $('#net').hidden = false; });
+  socket.on('state', onState);
+  socket.on('idleOff', d => {
+    ended = true; $('#net').hidden = true;
+    overlay('접속이 종료되었어요', (d && d.msg) || '15분 동안 움직임이 없어서 접속을 끊었어요.', [{ label: '다시 연결하기', fn: () => location.reload() }]);
+  });
+  socket.on('roomClosed', d => {
+    ended = true; $('#net').hidden = true;
+    session = null; H.store(SKEY, null);
+    overlay('방이 닫혔어요', (d && d.msg) || '', [{ label: DISPLAY ? '창 닫기' : '처음 화면으로', fn: () => { if (DISPLAY) { window.close(); location.reload(); } else location.href = '/hexmath/teacher'; } }]);
+  });
+
+  function onState(st) {
+    if (!st || ended) return;
+    if (DISPLAY ? st.role !== 'display' : st.role !== 'teacher') return;
+    let prev = S;
+    S = st;
+    if (prev && prev.room !== st.room) prev = null;
+    H.clock.sync(st.serverNow);
+    if (st.phase === 'lobby') { show('scrLobby'); renderLobby(); }
+    else if (st.phase === 'gameover') { show('scrOver'); renderOver(); }
+    else { show('scrGame'); renderGame(); }
+    feedback(prev, st);
+    if (!$('#keyModal').hidden) renderKey();
+    updateTimer();
+    H.upgradeImages();
+  }
+
+  /* ---------- 대기실 ---------- */
+  function segHtml(el, values, cur, label, key) {
+    el.innerHTML = values.map(v => `<button type="button" class="${v === cur ? 'on' : ''}" data-set="${key}" data-v="${v}">${esc(label(v))}</button>`).join('');
+  }
+  function summaryHtml(sum) {
+    if (!sum || !sum.units || !sum.units.length) return '<span class="badge warn">아직 고른 차시가 없어요</span>';
+    return sum.units.map(u => `<span class="badge line">${esc(u.label)} · ${u.lessons.length === u.total ? '전체' : esc(u.lessons.join(', ')) + '차시'}</span>`).join('');
+  }
+  function renderLobby() {
+    const st = S, s = st.settings, cfg = st.config;
+    segHtml($('#segTeams'), range(cfg.minTeams, cfg.maxTeams), s.teamCount, n => `${n}모둠`, 'teamCount');
+    segHtml($('#segRounds'), cfg.allowedRounds, s.totalRounds, n => `${n}라운드`, 'totalRounds');
+    segHtml($('#segSec'), [45, 60, 90], s.solveSec, n => `${n}초`, 'solveSec');
+
+    if (!lessonDirty) lessonSel = new Set(s.lessonIds);
+    if (!DISPLAY && !savedApplied) {
+      savedApplied = true;
+      const saved = H.store(LKEY);
+      if (!s.lessonIds.length && Array.isArray(saved) && saved.length) { lessonSel = new Set(saved.map(String)); queueLessons(); }
+    }
+    renderLessons();
+
+    $('#bigCode').textContent = st.room;
+    $('#joinUrl').textContent = joinUrl(st.room);
+    const q = qrSrc(st.room);
+    if ($('#qrImg').getAttribute('src') !== q) $('#qrImg').setAttribute('src', q);
+
+    const online = st.teams.filter(t => t.connected).length;
+    $('#onlineCnt').textContent = `${online} / ${st.teamCount} 모둠 접속`;
+    $('#onlineCnt').className = 'badge ' + (online >= st.teamCount ? 'ok' : 'soft');
+    $('#teamCards').innerHTML = st.teams.map(t => `<div class="team-card${t.connected ? '' : ' off'}" style="${H.teamVars(t.id)}">${H.teamNum(t.id)}<div class="tc-name">${esc(t.name)}<span class="tc-sub"><span class="dot${t.connected ? ' on' : ''}"></span> ${t.connected ? '접속 중' : '기다리는 중'}</span></div><button type="button" class="icon-btn t-only" data-rename="${t.id}" title="모둠 이름 바꾸기">✎</button></div>`).join('');
+    $('#lobbySum').innerHTML = summaryHtml(st.lessonSummary);
+    $('#lobbyNotice').innerHTML = st.notice ? `<div class="notice">${esc(st.notice)}</div>` : '';
+    $('#btnStart').disabled = !lessonSel.size;
+  }
+
+  /* 차시 선택기 */
+  function renderLessons() {
+    if (DISPLAY) return;
+    $('#lpCount').textContent = `선택 ${lessonSel.size}차시`;
+    if (!catalog) { $('#lpUnits').innerHTML = '<p class="muted">차시 목록을 불러오는 중…</p>'; return; }
+    document.querySelectorAll('#lpTabs button').forEach(b => {
+      const n = Number(b.dataset.sem), so = catalog.find(x => x.sem === n);
+      const cnt = so ? so.units.reduce((a, u) => a + u.lessons.filter(L => lessonSel.has(L.id)).length, 0) : 0;
+      b.classList.toggle('on', n === sem);
+      b.textContent = `${n}학기${cnt ? ` (${cnt})` : ''}`;
+    });
+    const so = catalog.find(x => x.sem === sem) || { units: [] };
+    const box = $('#lpUnits');
+    box.innerHTML = so.units.map(u => {
+      const ids = u.lessons.map(L => L.id), cnt = ids.filter(id => lessonSel.has(id)).length, open = openUnits.has(u.id);
+      return `<div class="lp-unit${cnt ? ' has' : ''}${open ? ' open' : ''}">`
+        + `<div class="lp-uhead"><input type="checkbox" data-ucheck="${esc(u.id)}" data-part="${cnt > 0 && cnt < ids.length ? 1 : 0}" ${cnt === ids.length && ids.length ? 'checked' : ''} aria-label="${esc(u.label)} 전체 선택">`
+        + `<button type="button" class="lp-uname" data-uopen="${esc(u.id)}"><span class="arr">▶</span>${esc(u.label)}</button><span class="lp-ucnt">${cnt}/${ids.length}차시</span></div>`
+        + (open ? `<div class="lp-lessons">${u.lessons.map(L => `<label><input type="checkbox" data-lcheck="${esc(L.id)}" ${lessonSel.has(L.id) ? 'checked' : ''}><span>${esc(L.title)}</span></label>`).join('')}</div>` : '')
+        + '</div>';
+    }).join('');
+    box.querySelectorAll('[data-ucheck]').forEach(cb => { cb.indeterminate = cb.dataset.part === '1'; });
+  }
+  function unitById(id) {
+    for (const so of catalog || []) for (const u of so.units) if (u.id === id) return u;
+    return null;
+  }
+  function queueLessons() {
+    lessonDirty = true;
+    renderLessons();
+    if (S && S.phase === 'lobby') $('#btnStart').disabled = !lessonSel.size;
+    clearTimeout(lessonTimer);
+    lessonTimer = setTimeout(flushLessons, 450);
+  }
+  async function flushLessons() {
+    clearTimeout(lessonTimer); lessonTimer = null;
+    if (!lessonDirty) return;
+    const ids = [...lessonSel];
+    H.store(LKEY, ids);
+    const r = await tcall('teacher:updateSettings', { lessonIds: ids });
+    if (!lessonTimer) lessonDirty = false;
+    if (!r.ok && !r.auth) toast(r.msg || '차시를 저장하지 못했어요.', 'warn');
+  }
+  $('#lpUnits').addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.ucheck) {
+      const u = unitById(t.dataset.ucheck); if (!u) return;
+      const all = u.lessons.every(L => lessonSel.has(L.id));
+      u.lessons.forEach(L => { if (all) lessonSel.delete(L.id); else lessonSel.add(L.id); });
+      queueLessons();
+    } else if (t.dataset.lcheck) {
+      if (t.checked) lessonSel.add(t.dataset.lcheck); else lessonSel.delete(t.dataset.lcheck);
+      queueLessons();
+    }
+  });
+  $('#lpUnits').addEventListener('click', e => {
+    const b = e.target.closest('[data-uopen]');
+    if (!b) return;
+    const id = b.dataset.uopen;
+    if (openUnits.has(id)) openUnits.delete(id); else openUnits.add(id);
+    renderLessons();
+  });
+  $('#lpTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-sem]');
+    if (!b) return;
+    sem = Number(b.dataset.sem);
+    renderLessons();
+  });
+  document.querySelectorAll('[data-lp]').forEach(b => b.addEventListener('click', () => {
+    if (!catalog) return;
+    const so = catalog.find(x => x.sem === sem) || { units: [] };
+    const kind = b.dataset.lp;
+    if (kind === 'none') lessonSel.clear();
+    else so.units.forEach(u => u.lessons.forEach(L => { if (kind === 'all') lessonSel.add(L.id); else lessonSel.delete(L.id); }));
+    queueLessons();
+  }));
+  if (!DISPLAY) {
+    fetch('/hexmath/catalog').then(r => r.json()).then(c => { catalog = Array.isArray(c) ? c : []; renderLessons(); })
+      .catch(() => { $('#lpUnits').innerHTML = '<p class="msg err">차시 목록을 불러오지 못했어요. 새로고침해 주세요.</p>'; });
+  }
+
+  $('#btnStart').addEventListener('click', async () => {
+    if (!S) return;
+    await flushLessons();
+    if (!lessonSel.size) return setMsg($('#lobbyMsg'), '출제할 차시를 1개 이상 골라 주세요.', 'err');
+    const s = S.settings, btn = $('#btnStart');
+    btn.disabled = true;
+    setMsg($('#lobbyMsg'), '');
+    const r = await tcall('teacher:start', { teamCount: s.teamCount, totalRounds: s.totalRounds, solveSec: s.solveSec, lessonIds: [...lessonSel] });
+    btn.disabled = false;
+    if (!r.ok) { if (!r.auth) setMsg($('#lobbyMsg'), r.msg || '시작하지 못했어요.', 'err'); return; }
+    if (r.warn) toast(r.warn, 'warn', 6000);
+  });
+
+  /* ---------- 게임 진행 ---------- */
+  function conflictKeys(st) {
+    if ((st.phase === 'claim' || st.phase === 'repick') && st.roundLog) return st.roundLog.conflicts.map(c => c.key);
+    if (st.phase === 'reveal' && st.result) return st.result.conflicts.map(c => c.key);
+    return [];
+  }
+  function statusBadge(t) {
+    if (t.claim) return t.claim.submitted ? '<span class="badge ok">✔ 선택 완료</span>' : `<span class="badge gold">⬡ ${t.claim.picksNeeded}칸 고르는 중</span>`;
+    const M = { working: ['soft', '✎ 풀이 중'], retry: ['warn', '↻ 재도전'], correct: ['ok', '⭕ 정답'], wrong: ['bad', '❌ 오답'], timeout: ['warn', '⏰ 시간 초과'], absent: ['soft', '· 미접속'] }[t.status];
+    if (!M) return '';
+    return `<span class="badge ${M[0]}">${M[1]}${t.status === 'correct' && t.solveOrder ? ` · ${t.solveOrder}번째` : ''}</span>`;
+  }
+  function scoreboardHtml(st) {
+    const sm = H.scoreMap(st), byId = {};
+    st.teams.forEach(t => { byId[t.id] = t; });
+    const order = st.scores ? st.scores.ranking.map(s => s.teamId) : st.teams.map(t => t.id);
+    return order.map(id => {
+      const t = byId[id];
+      if (!t) return '';
+      const s = sm[id] || { score: 0, normalTiles: 0, goldTiles: 0, rank: '-' };
+      return `<div class="sb-row" style="${H.teamVars(id)}"><span class="sb-rank r${s.rank}">${s.rank}</span>${H.teamNum(id)}`
+        + `<div class="sb-main"><div class="sb-name"><span>${esc(t.name)}</span></div><div class="sb-tiles">일반 ${s.normalTiles} · <span class="g">★황금 ${s.goldTiles}</span></div>`
+        + `<div class="sb-badges">${statusBadge(t)}${t.nextDouble ? '<span class="badge fx">×2 다음 턴 2칸</span>' : ''}${t.effect ? H.effectBadge(t.effect) : ''}</div></div>`
+        + `<span class="sb-stat"><span class="dot${t.connected ? ' on' : ''}" title="${t.connected ? '접속 중' : '연결 끊김'}"></span></span>`
+        + `<span class="sb-score">${s.score}<small>점</small></span></div>`;
+    }).join('');
+  }
+  function roundInfoHtml(st) {
+    let h = st.notice ? `<div class="notice" style="margin-bottom:.5rem">${esc(st.notice)}</div>` : '';
+    const ph = st.phase;
+    if (ph === 'solve') {
+      const n = k => st.teams.filter(t => t.status === k).length;
+      const on = st.teams.filter(t => t.connected).length;
+      h += `<div class="card-head"><h3>${st.isBonusRound ? '★ 보너스 심화 라운드' : '✎ 문제 풀이 중'}</h3></div>`
+        + `<div class="round-stats"><span class="badge ok">정답 ${n('correct')}</span><span class="badge warn">재도전 ${n('retry')}</span><span class="badge bad">오답 ${n('wrong')}</span><span class="badge soft">접속 ${on}/${st.teamCount}</span></div>`;
+      if (st.isBonusRound) {
+        h += `<p class="small" style="margin:.2rem 0">보너스 문제를 맞히면 아래 특수 효과 중 1장을 랜덤으로 받아요.${st.round >= st.totalRounds ? ' (마지막 라운드라 「다음 턴 2칸」은 나오지 않아요)' : ''}</p>`
+          + `<div class="fx-mini">${['extra_now', 'jump5', 'double_next'].map(id => `<span class="badge fx">${H.effectIcon(id, 'sm')}${esc(H.EFFECT_META[id].name)}</span>`).join('')}</div>`;
+      }
+      h += `<div class="lesson-sum" style="margin-top:.5rem">${summaryHtml(st.lessonSummary)}</div>`;
+    } else if (ph === 'claim' || ph === 'repick') {
+      const targets = st.teams.filter(t => t.claim);
+      const done = targets.filter(t => t.claim.submitted).length;
+      h += `<div class="card-head"><h3>${ph === 'repick' ? '⚠️ 충돌 재선택' : '⬡ 영토 점령'}</h3><span class="spacer"></span><span class="badge ${done === targets.length ? 'ok' : 'gold'}">${done}/${targets.length} 선택 완료</span></div>`
+        + `<p class="small" style="margin:.2rem 0">같은 칸을 고르면 <b>먼저 푼 모둠</b>이 차지하고, 밀린 모둠은 곧바로 다른 칸을 다시 골라요.</p>`;
+      const log = st.roundLog ? st.roundLog.log : [];
+      if (log.length) h += `<ul class="log">${log.slice(-8).map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+    } else if (ph === 'reveal' && st.result) {
+      const R = st.result;
+      h += `<div class="card-head"><h3>📣 ${R.round}라운드 결과${R.isBonus ? ' ★' : ''}</h3><span class="spacer"></span><span class="badge gold">새로 점령 ${R.claimed.length}칸</span></div><div class="rs-list">`
+        + R.teams.map(x => {
+          const o = H.OUTCOME[x.outcome] || H.OUTCOME.absent;
+          return `<div class="rs-item" style="${H.teamVars(x.teamId)}">${H.teamNum(x.teamId)}<b>${esc(x.name)}</b><span class="badge ${o.cls}">${o.icon} ${o.text}</span>`
+            + (x.claimed.length ? `<span class="badge line">+${x.claimed.length}칸${x.goldClaimed ? ` (★${x.goldClaimed})` : ''}</span>` : '')
+            + (x.effect ? H.effectBadge(x.effect) : '') + (x.buffGained ? '<span class="badge fx">×2 다음 턴</span>' : '')
+            + (x.auto ? '<span class="badge soft">자동 배정</span>' : '') + (x.lost.length ? '<span class="badge warn">충돌 밀림</span>' : '')
+            + `<span class="ans t-only">${x.answerHtml ? '정답 ' + x.answerHtml : ''}</span></div>`;
+        }).join('') + '</div>';
+      if (R.log.length) h += `<details class="peek" style="margin-top:.5rem"${DISPLAY ? ' open' : ''}><summary>라운드 기록 (${R.log.length})</summary><ul class="log">${R.log.map(l => `<li>${esc(l)}</li>`).join('')}</ul></details>`;
+    }
+    return h;
+  }
+  function renderGame() {
+    const st = S, ph = st.phase;
+    $('#gRoom').textContent = st.room;
+    $('#gRound').innerHTML = `R ${st.round}<small> / ${st.totalRounds}</small>`;
+    $('#gBonus').hidden = !st.isBonusRound;
+    $('#gPhase').className = 'phase-chip ' + ph;
+    $('#gPhase').textContent = (H.PHASE_NAME[ph] || '') + (ph === 'repick' && st.step ? ` ${st.step.no}차` : '');
+
+    const targets = st.teams.filter(t => t.claim);
+    const TITLE = {
+      solve: [st.isBonusRound ? '★ 보너스 심화 문제를 풀고 있어요' : '모둠마다 서로 다른 문제를 풀고 있어요', `정답 ${st.teams.filter(t => t.status === 'correct').length} / ${st.teamCount}`],
+      claim: ['정답 모둠이 점령할 칸을 고르는 중', `${targets.filter(t => t.claim.submitted).length}/${targets.length} 선택 완료`],
+      repick: ['칸이 겹쳤어요! 밀린 모둠이 다시 고르는 중', `${targets.filter(t => t.claim.submitted).length}/${targets.length} 선택 완료`],
+      reveal: [`${st.round}라운드 결과`, `새로 점령 ${st.result ? st.result.claimed.length : 0}칸`],
+    }[ph] || ['', ''];
+    $('#boardTitle').textContent = TITLE[0];
+    $('#boardSub').textContent = TITLE[1];
+    H.renderHexBoard($('#board'), { grid: st.grid, currentRound: st.round, conflicts: conflictKeys(st) });
+
+    $('#sb').innerHTML = scoreboardHtml(st);
+    $('#emptyCnt').textContent = st.scores ? `남은 빈 칸 ${st.scores.emptyTiles}` : '';
+    $('#roundInfo').innerHTML = roundInfoHtml(st);
+
+    if (!DISPLAY) {
+      const timed = ['solve', 'claim', 'repick'].includes(ph);
+      $('#cAdd').disabled = !(timed && st.deadline);
+      $('#cClose').disabled = !timed;
+      $('#cNext').disabled = ph !== 'reveal';
+      const last = st.round >= st.totalRounds || (st.scores && st.scores.emptyTiles === 0);
+      $('#cNext').textContent = ph === 'reveal' ? (last ? '🏆 최종 결과 보기' : `다음 라운드 ▶ (R${st.round + 1})`) : '다음 라운드 ▶';
+      $('#cNext').classList.toggle('glow', ph === 'reveal');
+      $('#cKey').disabled = !st.answerKey;
+    }
+  }
+
+  /* ---------- 정답·해설 ---------- */
+  function renderKey() {
+    const k = S && S.answerKey;
+    if (!k) { $('#keyBody').innerHTML = '<p class="muted">지금은 볼 수 있는 문제가 없어요.</p>'; keySig = ''; return; }
+    const sig = JSON.stringify([S.round, S.phase, k]);
+    if (sig === keySig) return;
+    keySig = sig;
+    $('#keyTitle').textContent = `📖 ${S.round}라운드 정답·해설`;
+    $('#keyBody').innerHTML = k.map((x, i) => {
+      const p = x.problem;
+      return `<div class="key-item" style="${H.teamVars(x.teamId)}"><div class="key-head">${H.teamNum(x.teamId)}<b>${esc(x.name)}</b>`
+        + (p ? `<span class="badge soft">${esc(p.chapter || '')}${p.no ? ' · ' + esc(p.no) + '차시' : ''}${p.label ? ' · ' + esc(p.label) : ''}</span>` : '')
+        + (p && p.isBonus ? '<span class="badge gold">★ 보너스</span>' : '')
+        + (x.solved ? '<span class="badge ok">정답</span>' : x.failed ? '<span class="badge bad">오답</span>' : '<span class="badge soft">푸는 중</span>')
+        + (x.effect ? H.effectBadge(x.effect) : '') + '</div>'
+        + `<div class="key-prob" data-i="${i}"></div>`
+        + `<div class="key-ans"><span class="ans-label">정답</span> ${x.answerHtml || '-'}`
+        + (x.submitted.length ? ` <span class="ans-label">· 제출</span> ${x.submitted.map(a => `<span class="badge ${a.correct ? 'ok' : 'bad'}">${esc(a.text)}</span>`).join('')}` : '')
+        + '</div></div>';
+    }).join('');
+    $('#keyBody').querySelectorAll('.key-prob').forEach(el => H.renderProblemBody(el, k[Number(el.dataset.i)].problem, { compact: true }));
+  }
+
+  /* ---------- 최종 결과 ---------- */
+  function renderOver() {
+    const st = S, F = st.final || { ranking: [] };
+    $('#oRoom').textContent = st.room;
+    $('#overReason').textContent = { rounds: `${F.roundsPlayed || st.round}라운드를 모두 마쳤어요`, mapFull: '빈 칸이 모두 찼어요!', teacher: '선생님이 게임을 마쳤어요' }[F.reason] || '';
+    const rk = F.ranking || [];
+    const MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
+    const pod = [rk[1], rk[0], rk[2]].filter(Boolean);
+    $('#podium').innerHTML = pod.map(x => {
+      const p = Math.min(3, x.rank);
+      return `<div class="pod p${p}" style="${H.teamVars(x.teamId)}"><div class="medal">${MEDAL[p] || ''}</div><div class="pod-name">${esc(x.name)}</div><div class="pod-score">${x.score}점</div><div class="pod-block">${x.rank}</div></div>`;
+    }).join('') || '<p class="muted">결과가 없어요.</p>';
+    $('#finalTable').innerHTML = '<thead><tr><th>순위</th><th>모둠</th><th>영토</th><th>황금 칸</th><th>총점</th><th>정답률</th></tr></thead><tbody>'
+      + rk.map(x => `<tr><td><b>${x.rank}등</b></td><td><span class="team-pill" style="${H.teamVars(x.teamId)}">${H.teamNum(x.teamId)}${esc(x.name)}</span></td><td class="num">${x.tiles}칸</td><td class="num">★ ${x.goldTiles}</td><td class="num"><b>${x.score}점</b></td><td class="num">${x.accuracy}% <span class="muted small">(${x.stats ? x.stats.correct : 0}/${x.played || 0})</span></td></tr>`).join('')
+      + '</tbody>';
+    H.renderHexBoard($('#overBoard'), { grid: st.grid, currentRound: 0 });
+  }
+
+  /* ---------- 소리 · 알림 ---------- */
+  function feedback(p, st) {
+    if (!p) return;
+    if (p.phase !== st.phase || p.round !== st.round) {
+      if (st.phase === 'solve') { toast(`${st.round}라운드 시작!${st.isBonusRound ? ' ★ 보너스 심화 문제' : ''}`, st.isBonusRound ? 'gold' : 'ok'); H.playBeep(st.isBonusRound ? 'bonus' : 'start'); }
+      else if (st.phase === 'claim') { toast('정답 모둠이 점령할 칸을 골라요!', 'ok'); H.playBeep('claim'); }
+      else if (st.phase === 'repick') { toast('같은 칸이 겹쳤어요! 먼저 푼 모둠이 차지하고, 밀린 모둠은 다시 골라요.', 'warn', 5000); H.playBeep('conflict'); }
+      else if (st.phase === 'reveal') { H.playBeep('reveal'); toast(`${st.round}라운드 결과: 새로 점령 ${st.result ? st.result.claimed.length : 0}칸`, 'gold'); }
+      else if (st.phase === 'gameover') H.playBeep('fanfare');
+      return;
+    }
+    if (st.phase === 'solve') {
+      const was = {};
+      p.teams.forEach(t => { was[t.id] = t.status; });
+      for (const t of st.teams) {
+        if (t.status === 'correct' && was[t.id] !== 'correct') { toast(`${t.name} 정답!`, 'ok', 2500); H.playBeep('correct'); }
+      }
+    }
+    if (st.phase === 'repick' && p.step && st.step && p.step.no !== st.step.no) { toast('또 겹쳤어요! 다시 골라요.', 'warn'); H.playBeep('conflict'); }
+  }
+
+  function updateTimer() {
+    const el = $('#timer'), bar = $('#timerBar');
+    if (!S || !el) return;
+    const fill = bar.querySelector('i');
+    const timed = S.deadline && ['solve', 'claim', 'repick'].includes(S.phase);
+    if (!timed) {
+      el.textContent = S.phase === 'reveal' ? '결과' : '…';
+      el.className = 'timer idle';
+      fill.style.width = '0%';
+      bar.classList.remove('urgent');
+      return;
+    }
+    const left = H.clock.left(S.deadline);
+    el.textContent = H.formatTime(left);
+    const urgent = left > 0 && left <= 10000;
+    el.className = 'timer' + (urgent ? ' urgent' : '');
+    bar.classList.toggle('urgent', urgent);
+    fill.style.width = (S.phaseMs ? Math.max(0, Math.min(100, left / S.phaseMs * 100)) : 0) + '%';
+    const sec = Math.ceil(left / 1000);
+    if (sec <= 5 && sec > 0 && sec !== lastTick) { lastTick = sec; H.playBeep('tick'); }
+  }
+  setInterval(updateTimer, 200);
+
+  /* ---------- 백업 ---------- */
+  async function saveBackup() {
+    const r = await tcall('teacher:exportBackup');
+    if (!r.ok) { if (!r.auth) toast(r.msg || '백업을 만들지 못했어요.', 'warn'); return; }
+    const blob = new Blob([JSON.stringify(r.backup, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = r.filename || 'hexmath-backup.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    toast('백업 파일을 저장했어요. (다운로드 폴더)', 'ok');
+  }
+  function pickBackup() {
+    if (S && ['solve', 'claim', 'repick', 'reveal'].includes(S.phase) && !confirm('지금 진행 중인 게임을 백업 파일 내용으로 바꿀까요?')) return;
+    $('#fileIn').value = '';
+    $('#fileIn').click();
+  }
+  $('#fileIn').addEventListener('change', async () => {
+    const f = $('#fileIn').files[0];
+    if (!f) return;
+    if (f.size > 400000) return toast('백업 파일이 너무 커요.', 'warn');
+    let text = '';
+    try { text = await f.text(); } catch (e) { return toast('파일을 읽지 못했어요.', 'warn'); }
+    lessonDirty = false; clearTimeout(lessonTimer); lessonTimer = null;
+    const r = await tcall('teacher:importBackup', { data: text });
+    if (r.auth) return;
+    toast(r.ok ? '백업을 불러왔어요.' : (r.msg || '불러오지 못했어요.'), r.ok ? 'ok' : 'warn', 5000);
+  });
+
+  /* ---------- 버튼 ---------- */
+  async function ctrl(ev, okMsg) {
+    const r = await tcall(ev);
+    if (r.auth) return r;
+    setMsg($('#ctrlMsg'), r.ok ? '' : (r.msg || '실행하지 못했어요.'), 'err');
+    if (r.ok && okMsg) toast(okMsg, 'ok', 2200);
+    return r;
+  }
+  $('#cAdd').addEventListener('click', () => ctrl('teacher:addTime', `시간을 ${S && S.config ? S.config.addSec : 20}초 늘렸어요.`));
+  $('#cClose').addEventListener('click', () => ctrl('teacher:closePhase'));
+  $('#cNext').addEventListener('click', async () => { $('#cNext').disabled = true; await ctrl('teacher:nextRound'); });
+  $('#cKey').addEventListener('click', () => { keySig = ''; $('#keyModal').hidden = false; renderKey(); });
+  $('#cSave').addEventListener('click', saveBackup);
+  $('#oSave').addEventListener('click', saveBackup);
+  $('#cEnd').addEventListener('click', () => { if (confirm('지금까지의 점수로 게임을 끝내고 최종 결과를 보여 줄까요?')) ctrl('teacher:endGame'); });
+  $('#cReset').addEventListener('click', () => { if (confirm('게임을 처음(대기실)으로 되돌릴까요?\n지금 지도와 점수는 사라져요. 필요하면 먼저 [백업 저장]을 누르세요.')) ctrl('teacher:resetGame'); });
+  $('#oNew').addEventListener('click', () => ctrl('teacher:resetGame'));
+
+  function toggleFs() {
+    const d = document, el = d.documentElement;
+    try {
+      if (!d.fullscreenElement && !d.webkitFullscreenElement) {
+        const p = (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el);
+        if (p && p.catch) p.catch(() => {});
+      } else {
+        const p = (d.exitFullscreen || d.webkitExitFullscreen || function () {}).call(d);
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch (e) { /* 전체 화면을 지원하지 않는 브라우저 */ }
+  }
+  function openQr() {
+    const code = (S && S.room) || DCODE;
+    if (!code) return;
+    $('#qrBig').setAttribute('src', qrSrc(code));
+    $('#qrCode').textContent = code;
+    $('#qrUrl').textContent = joinUrl(code);
+    $('#qrModal').hidden = false;
+  }
+  function openDisplay() {
+    const code = S && S.room;
+    if (!code) return;
+    window.open(`/hexmath/teacher?view=display&c=${encodeURIComponent(code)}`, 'hexmath-display');
+  }
+  function copyUrl() {
+    const url = S ? joinUrl(S.room) : '';
+    if (!url) return;
+    const fallback = () => { const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('주소를 복사했어요.', 'ok', 2000); } catch (e) { toast(url, '', 6000); } ta.remove(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => toast('주소를 복사했어요.', 'ok', 2000), fallback);
+    else fallback();
+  }
+
+  document.addEventListener('click', async e => {
+    const closeBtn = e.target.closest('[data-close]');
+    if (closeBtn) { $('#' + closeBtn.dataset.close).hidden = true; return; }
+    if (e.target.classList && e.target.classList.contains('modal-back')) { e.target.hidden = true; return; }
+
+    const set = e.target.closest('[data-set]');
+    if (set && !DISPLAY) {
+      const r = await tcall('teacher:updateSettings', { [set.dataset.set]: Number(set.dataset.v) });
+      if (!r.ok && !r.auth) toast(r.msg || '설정을 바꾸지 못했어요.', 'warn');
+      return;
+    }
+    const rn = e.target.closest('[data-rename]');
+    if (rn && !DISPLAY && S) {
+      const id = Number(rn.dataset.rename), t = S.teams.find(x => x.id === id);
+      const v = prompt(`${id}모둠 새 이름 (최대 ${S.config.nameMax}글자, 비우면 기본 이름)`, t ? t.name : '');
+      if (v === null) return;
+      const r = await tcall('teacher:renameTeam', { team: id, name: v });
+      if (!r.ok && !r.auth) toast(r.msg || '이름을 바꾸지 못했어요.', 'warn');
+      return;
+    }
+    const act = e.target.closest('[data-act]');
+    if (!act) return;
+    switch (act.dataset.act) {
+      case 'mute': H.toggleMute(); updateMuteIcons(); break;
+      case 'fs': toggleFs(); break;
+      case 'qr': openQr(); break;
+      case 'copy': copyUrl(); break;
+      case 'display': openDisplay(); break;
+      case 'restore': if (!DISPLAY) pickBackup(); break;
+      case 'closeRoom':
+        if (!DISPLAY && confirm('수업을 마치고 방을 닫을까요?\n모둠 기기와 TV 화면의 연결이 모두 끊겨요.')) {
+          const r = await tcall('teacher:closeRoom');
+          if (!r.ok && !r.auth) toast(r.msg || '방을 닫지 못했어요.', 'warn');
+        }
+        break;
+      case 'logout':
+        if (!DISPLAY && confirm('이 기기에서 로그아웃할까요? (방은 그대로 열려 있어요)')) {
+          await call('teacher:logout');
+          const room = session && session.room;
+          session = null; H.store(SKEY, null);
+          showLogin('', room);
+        }
+        break;
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'f' || e.key === 'F' || e.key === 'ㄹ') { e.preventDefault(); toggleFs(); }
+    else if (e.key === 'Escape') { $('#keyModal').hidden = true; $('#qrModal').hidden = true; }
+  });
+
+  // 처음 화면: 저장된 방이 없으면 바로 로그인 화면
+  if (!DISPLAY && !session) showLogin();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,274 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" role="img" aria-label="육각 수학 영토전 모던 보드게임 배너">
+  <defs>
+    <!-- Deep modern board-game slate backdrop with warm focal spotlight -->
+    <linearGradient id="bgGrad" x1="0%" y1="10%" x2="100%" y2="90%">
+      <stop offset="0%" stop-color="#172230"/>
+      <stop offset="48%" stop-color="#223247"/>
+      <stop offset="84%" stop-color="#2D4059"/>
+      <stop offset="100%" stop-color="#243449"/>
+    </linearGradient>
+    <radialGradient id="goldGlow" cx="62%" cy="42%" r="44%">
+      <stop offset="0%" stop-color="#F9DC82" stop-opacity="0.34"/>
+      <stop offset="52%" stop-color="#C89B3C" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#C89B3C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="coolGlow" cx="18%" cy="18%" r="44%">
+      <stop offset="0%" stop-color="#2E7CF6" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#2E7CF6" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Scrim over bottom-left so white overlay title always reads crisply -->
+    <linearGradient id="bottomScrim" x1="0%" y1="100%" x2="55%" y2="42%">
+      <stop offset="0%" stop-color="#0D1520" stop-opacity="0.86"/>
+      <stop offset="58%" stop-color="#142030" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#142030" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- 6 team colors + golden star tile + ivory & slate tiles -->
+    <linearGradient id="gGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B2"/>
+      <stop offset="48%" stop-color="#E8BB4D"/>
+      <stop offset="100%" stop-color="#B8821D"/>
+    </linearGradient>
+    <linearGradient id="gCoral" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F27A69"/>
+      <stop offset="100%" stop-color="#C7402E"/>
+    </linearGradient>
+    <linearGradient id="gBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5B9DFF"/>
+      <stop offset="100%" stop-color="#1D63D4"/>
+    </linearGradient>
+    <linearGradient id="gGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3BBF88"/>
+      <stop offset="100%" stop-color="#157F53"/>
+    </linearGradient>
+    <linearGradient id="gAmber" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F4AC46"/>
+      <stop offset="100%" stop-color="#BA700F"/>
+    </linearGradient>
+    <linearGradient id="gViolet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9B75F0"/>
+      <stop offset="100%" stop-color="#6139BC"/>
+    </linearGradient>
+    <linearGradient id="gTeal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2EBEC9"/>
+      <stop offset="100%" stop-color="#0A7C87"/>
+    </linearGradient>
+    <linearGradient id="gIvory" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FBF7EE"/>
+      <stop offset="100%" stop-color="#E5DCCB"/>
+    </linearGradient>
+    <linearGradient id="gSlateTile" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#364C68"/>
+      <stop offset="100%" stop-color="#25364C"/>
+    </linearGradient>
+
+    <filter id="tileShadow" x="-25%" y="-25%" width="150%" height="165%">
+      <feDropShadow dx="0" dy="11" stdDeviation="8" flood-color="#0A121D" flood-opacity="0.42"/>
+    </filter>
+    <filter id="goldHalo" x="-45%" y="-45%" width="190%" height="190%">
+      <feDropShadow dx="0" dy="0" stdDeviation="16" flood-color="#F8D86F" flood-opacity="0.78"/>
+    </filter>
+
+    <!-- Pointy-top hex (radius 86, pitch dx=160, dy=138.6) -->
+    <polygon id="hex" points="0,-86 74.48,-43 74.48,43 0,86 -74.48,43 -74.48,-43"/>
+    <polygon id="hexInner" points="0,-73 63.22,-36.5 63.22,36.5 0,73 -63.22,36.5 -63.22,-36.5"/>
+    <polygon id="hexDepth" points="-74.48,43 0,86 74.48,43 74.48,55 0,98 -74.48,55"/>
+  </defs>
+
+  <!-- Base canvas -->
+  <rect width="1600" height="1000" fill="url(#bgGrad)"/>
+  <rect width="1600" height="1000" fill="url(#goldGlow)"/>
+  <rect width="1600" height="1000" fill="url(#coolGlow)"/>
+
+  <!-- Subtle architectural blueprint hex grid lines -->
+  <g stroke="#DCE8F8" stroke-opacity="0.065" stroke-width="2" fill="none">
+    <use href="#hex" transform="translate(150,150)"/>
+    <use href="#hex" transform="translate(310,150)"/>
+    <use href="#hex" transform="translate(230,288.6)"/>
+    <use href="#hex" transform="translate(390,288.6)"/>
+    <use href="#hex" transform="translate(150,427.2)"/>
+    <use href="#hex" transform="translate(310,427.2)"/>
+    <use href="#hex" transform="translate(230,565.8)"/>
+    <use href="#hex" transform="translate(150,704.4)"/>
+    <use href="#hex" transform="translate(1480,140)"/>
+    <use href="#hex" transform="translate(1480,695)"/>
+  </g>
+
+  <!-- Subtle orbital math rings centered on the golden star tile (980, 420) -->
+  <g stroke="#F3D27A" stroke-opacity="0.16" stroke-width="2" fill="none">
+    <circle cx="980" cy="420" r="335" stroke-dasharray="8 12"/>
+    <circle cx="980" cy="420" r="425" stroke-opacity="0.09"/>
+  </g>
+
+  <!-- Main Hex Board Cluster centered at (980, 420) -->
+  <!-- Row -2 (y = 142.8) -->
+  <g filter="url(#tileShadow)">
+    <g transform="translate(660,142.8)">
+      <use href="#hexDepth" fill="#1A2636"/>
+      <use href="#hex" fill="url(#gSlateTile)" stroke="#4D6687" stroke-width="2.5"/>
+    </g>
+    <g transform="translate(820,142.8)">
+      <use href="#hexDepth" fill="#C7BDA9"/>
+      <use href="#hex" fill="url(#gIvory)" stroke="#FFFFFF" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#D7CEBC" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(980,142.8)">
+      <use href="#hexDepth" fill="#1547A1"/>
+      <use href="#hex" fill="url(#gBlue)" stroke="#A7CBFF" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(1140,142.8)">
+      <use href="#hexDepth" fill="#46288E"/>
+      <use href="#hex" fill="url(#gViolet)" stroke="#C6B1FA" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(1300,142.8)">
+      <use href="#hexDepth" fill="#1A2636"/>
+      <use href="#hex" fill="url(#gSlateTile)" stroke="#4D6687" stroke-width="2.5"/>
+    </g>
+  </g>
+
+  <!-- Row -1 (y = 281.4) -->
+  <g filter="url(#tileShadow)">
+    <g transform="translate(580,281.4)">
+      <use href="#hexDepth" fill="#C7BDA9"/>
+      <use href="#hex" fill="url(#gIvory)" stroke="#FFFFFF" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#D7CEBC" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(740,281.4)">
+      <use href="#hexDepth" fill="#9A2D1E"/>
+      <use href="#hex" fill="url(#gCoral)" stroke="#FAB7AD" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(900,281.4)">
+      <use href="#hexDepth" fill="#1547A1"/>
+      <use href="#hex" fill="url(#gBlue)" stroke="#A7CBFF" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(1060,281.4)">
+      <use href="#hexDepth" fill="#0F603D"/>
+      <use href="#hex" fill="url(#gGreen)" stroke="#95E8C4" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(1220,281.4)">
+      <use href="#hexDepth" fill="#C7BDA9"/>
+      <use href="#hex" fill="url(#gIvory)" stroke="#FFFFFF" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#D7CEBC" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(1380,281.4)">
+      <use href="#hexDepth" fill="#065D66"/>
+      <use href="#hex" fill="url(#gTeal)" stroke="#8DE8EF" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1.8"/>
+    </g>
+  </g>
+
+  <!-- Row 0 (y = 420) — Center Golden Star Tile -->
+  <g filter="url(#tileShadow)">
+    <g transform="translate(500,420)">
+      <use href="#hexDepth" fill="#1A2636"/>
+      <use href="#hex" fill="url(#gSlateTile)" stroke="#4D6687" stroke-width="2.5"/>
+    </g>
+    <g transform="translate(660,420)">
+      <use href="#hexDepth" fill="#9A2D1E"/>
+      <use href="#hex" fill="url(#gCoral)" stroke="#FAB7AD" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(820,420)">
+      <use href="#hexDepth" fill="#915407"/>
+      <use href="#hex" fill="url(#gAmber)" stroke="#FDE0A6" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.8"/>
+    </g>
+    <!-- Hero 2-Point Golden Star Hex Tile -->
+    <g transform="translate(980,420)" filter="url(#goldHalo)">
+      <use href="#hexDepth" fill="#8B6010"/>
+      <use href="#hex" fill="url(#gGold)" stroke="#FFF8D6" stroke-width="4"/>
+      <use href="#hexInner" fill="none" stroke="#FFF8D6" stroke-opacity="0.7" stroke-width="2.5"/>
+      <polygon points="0,-36 10.8,-12.4 36.6,-10.2 17.2,7.2 22.8,32.4 0,19.2 -22.8,32.4 -17.2,7.2 -36.6,-10.2 -10.8,-12.4"
+               fill="#FFFDF2" stroke="#9B6B14" stroke-width="2.6" stroke-linejoin="round"/>
+    </g>
+    <g transform="translate(1140,420)">
+      <use href="#hexDepth" fill="#46288E"/>
+      <use href="#hex" fill="url(#gViolet)" stroke="#C6B1FA" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(1300,420)">
+      <use href="#hexDepth" fill="#065D66"/>
+      <use href="#hex" fill="url(#gTeal)" stroke="#8DE8EF" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(1460,420)">
+      <use href="#hexDepth" fill="#C7BDA9"/>
+      <use href="#hex" fill="url(#gIvory)" stroke="#FFFFFF" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#D7CEBC" stroke-width="1.8"/>
+    </g>
+  </g>
+
+  <!-- Row +1 (y = 558.6) -->
+  <g filter="url(#tileShadow)">
+    <g transform="translate(580,558.6)">
+      <use href="#hexDepth" fill="#1A2636"/>
+      <use href="#hex" fill="url(#gSlateTile)" stroke="#4D6687" stroke-width="2.5"/>
+    </g>
+    <g transform="translate(740,558.6)">
+      <use href="#hexDepth" fill="#915407"/>
+      <use href="#hex" fill="url(#gAmber)" stroke="#FDE0A6" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(900,558.6)">
+      <use href="#hexDepth" fill="#C7BDA9"/>
+      <use href="#hex" fill="url(#gIvory)" stroke="#FFFFFF" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#D7CEBC" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(1060,558.6)">
+      <use href="#hexDepth" fill="#0F603D"/>
+      <use href="#hex" fill="url(#gGreen)" stroke="#95E8C4" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(1220,558.6)">
+      <use href="#hexDepth" fill="#1547A1"/>
+      <use href="#hex" fill="url(#gBlue)" stroke="#A7CBFF" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(1380,558.6)">
+      <use href="#hexDepth" fill="#1A2636"/>
+      <use href="#hex" fill="url(#gSlateTile)" stroke="#4D6687" stroke-width="2.5"/>
+    </g>
+  </g>
+
+  <!-- Row +2 (y = 697.2) -->
+  <g filter="url(#tileShadow)">
+    <g transform="translate(820,697.2)">
+      <use href="#hexDepth" fill="#1A2636"/>
+      <use href="#hex" fill="url(#gSlateTile)" stroke="#4D6687" stroke-width="2.5"/>
+    </g>
+    <g transform="translate(980,697.2)">
+      <use href="#hexDepth" fill="#9A2D1E"/>
+      <use href="#hex" fill="url(#gCoral)" stroke="#FAB7AD" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(1140,697.2)">
+      <use href="#hexDepth" fill="#C7BDA9"/>
+      <use href="#hex" fill="url(#gIvory)" stroke="#FFFFFF" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#D7CEBC" stroke-width="1.8"/>
+    </g>
+    <g transform="translate(1300,697.2)">
+      <use href="#hexDepth" fill="#46288E"/>
+      <use href="#hex" fill="url(#gViolet)" stroke="#C6B1FA" stroke-width="2.5"/>
+      <use href="#hexInner" fill="none" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1.8"/>
+    </g>
+  </g>
+
+  <!-- Sparkle stars & light motes around golden tile -->
+  <g fill="#FFF5C4">
+    <path d="M980 296 L985 310 L999 315 L985 320 L980 334 L975 320 L961 315 L975 310 Z" opacity="0.94"/>
+    <path d="M1098 346 L1101 355 L1110 358 L1101 361 L1098 370 L1095 361 L1086 358 L1095 355 Z" opacity="0.86"/>
+    <path d="M862 480 L865 489 L874 492 L865 495 L862 504 L859 495 L850 492 L859 489 Z" opacity="0.8"/>
+    <circle cx="1055" cy="505" r="4.5" opacity="0.78"/>
+    <circle cx="905" cy="346" r="4" opacity="0.72"/>
+    <circle cx="1192" cy="344" r="4.2" opacity="0.6"/>
+    <circle cx="712" cy="354" r="3.8" opacity="0.52"/>
+  </g>
+
+  <!-- Bottom-left vignette scrim for crisp white title text -->
+  <rect width="1600" height="1000" fill="url(#bottomScrim)"/>
+</svg>

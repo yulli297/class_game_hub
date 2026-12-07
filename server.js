@@ -8,6 +8,7 @@
 //      주소/relay/    → 릴레이 이야기 짓기 (국어 이어 쓰기)        교사: 주소/relay/teacher
 //      주소/auction/  → 지구 사수! 4X4 실천 비밀 경매 (모둠 비밀 입찰) 교사: 주소/auction/teacher
 //      주소/liar/     → 동물 탐정 라이어 게임 (모둠 대항, 3D)         교사: 주소/liar/teacher
+//      주소/hexmath/  → 육각 수학 영토전 (모둠 대항, 6학년 수학)      교사: 주소/hexmath/teacher
 //  · 게임마다 실시간 연결 통로(Socket.io 네임스페이스)를 따로 써서 서로 섞이지 않아요.
 //  · 게임마다 동시에 쓰는 반은 최대 6반씩 (classLimit.js, 환경변수 MAX_CLASSES로 바꿀 수 있음)
 //  · 비밀번호는 Render 환경변수로 넣어요 (두 게임이 같이 씀): TEACHER_PASSWORD, ADMIN_PASSWORD
@@ -37,6 +38,7 @@ const GAMES = [
   { base: '/relay', dir: 'relay' },
   { base: '/auction', dir: 'auction' },
   { base: '/liar', dir: 'liar' },
+  { base: '/hexmath', dir: 'hexmath' },
 ];
 
 // 예전 카드게임 주소 이어 주기 (전에는 카드게임이 주소 맨 앞에 있었음 → 인쇄한 QR도 계속 쓸 수 있게)
@@ -61,6 +63,6 @@ app.get('/favicon.ico', (req, res) => res.redirect('/card/img/icon-192.png'));  
 app.use(express.static(path.join(__dirname, 'public')));   // 첫 화면
 
 if (require.main === module) {
-  server.listen(PORT, () => console.log(`수업 게임 모음 서버 실행 중: http://localhost:${PORT}  (카드게임 /card, 초성 퀴즈 /chosung, 캐치마인드 /catchmind, 릴레이 이야기 /relay, 비밀 경매 /auction, 라이어 게임 /liar)`));
+  server.listen(PORT, () => console.log(`수업 게임 모음 서버 실행 중: http://localhost:${PORT}  (카드게임 /card, 초성 퀴즈 /chosung, 캐치마인드 /catchmind, 릴레이 이야기 /relay, 비밀 경매 /auction, 라이어 게임 /liar, 육각 수학 영토전 /hexmath)`));
 }
 module.exports = { app, server, io };
