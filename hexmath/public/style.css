@@ -1,5 +1,5 @@
 /* =============================================================
-   육각 수학 영토전 — 모던 보드게임 테마
+   수학 땅 따먹기 — 모던 보드게임 테마
    · 밝은 아이보리·린넨 바탕 + 화이트 카드 + 딥슬레이트 글자 + 우드·골드 포인트
    · 가로 화면 기준 (갤럭시 탭 가로 · 교실 TV), 작은 화면에서는 위아래로 쌓여요
    ============================================================= */
@@ -205,6 +205,20 @@ b,strong{font-weight:800}
 .selecting .hx.empty.dim{opacity:.45}
 .hx.pop{transform-box:fill-box;transform-origin:center;animation:hxPop .6s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes hxPop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+/* 뒤집힌 칸 → 점령하면 카드처럼 뒤집혀요 */
+.hx.flip .hx-back,.hx.flip .hx-face{transform-box:fill-box;transform-origin:center}
+.hx.flip .hx-back{animation:hxFlipOut .3s ease-in forwards}
+.hx.flip .hx-face{transform:scaleX(0);animation:hxFlipIn .42s .3s cubic-bezier(.2,1.4,.5,1) forwards}
+.hx.flip.gold .hx-face{animation:hxFlipIn .42s .3s cubic-bezier(.2,1.4,.5,1) forwards,hxGoldGlow 1.2s .7s ease-in-out 2}
+@keyframes hxFlipOut{0%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+@keyframes hxFlipIn{0%{transform:scaleX(0) scaleY(1.08)}100%{transform:scaleX(1) scaleY(1)}}
+@keyframes hxGoldGlow{0%,100%{filter:none}50%{filter:drop-shadow(0 0 3px #FDE078) brightness(1.15)}}
+.hx-gain{opacity:0;animation:hxGain 1.6s .65s ease-out forwards}
+.hx-gain.g{animation-duration:2.2s}
+@keyframes hxGain{0%{opacity:0;transform:translateY(4px)}20%{opacity:1;transform:translateY(0)}75%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+.hx-burst{transform-box:fill-box;transform-origin:center;opacity:0;animation:hxBurst .9s .65s ease-out forwards}
+@keyframes hxBurst{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(2.1)}}
+.hx.missed{opacity:.85}
 .hx-new{animation:hxRing 2.2s ease-in-out infinite}
 @keyframes hxRing{0%,100%{stroke-opacity:.95}50%{stroke-opacity:.35}}
 .hx-warn{animation:hxWarn .7s ease-in-out 4 both}
@@ -216,7 +230,7 @@ b,strong{font-weight:800}
 /* 범례 */
 .legend{display:flex;flex-wrap:wrap;gap:.45rem .9rem;align-items:center;font-size:.82rem;color:var(--ink2);font-weight:700;padding-top:.45rem;flex:none}
 .legend i{display:inline-block;width:1.05em;height:1.2em;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);vertical-align:-.25em;margin-right:.3em}
-.legend .lg-empty{background:#D4CEC0}
+.legend .lg-empty{background:linear-gradient(135deg,#EFE8D8,#D8CFBC);outline:1px solid #B9AF99}
 .legend .lg-empty::after{content:''}
 .legend .lg-gold{background:linear-gradient(180deg,#FFF3C4,#FDE078);outline:1px solid #D49B2A}
 .legend .lg-cl{background:#C89B3C}
@@ -530,3 +544,87 @@ body:not(.display-mode) .d-only{display:none!important}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+/* =============================================================
+   보드게임 테이블 테마 (2026-12 디자인 개편)
+   · 초록 펠트 바탕 + 나무 테두리 판 + 크림색 종이 카드 + 주아체 숫자·제목
+   ============================================================= */
+:root{
+  --felt:#1D3832;--felt2:#24453D;--felt3:#2C4C44;--felt-ink:#FBF4E4;--felt-muted:#A9BDB5;
+  --wood-rim:#7A4E2D;--wood-shadow:#5A3820;
+  --paper:#FBF4E4;--paper2:#EFE3C8;--paper-edge:#C9B58C;
+  --surface:#FBF4E4;--surface2:#F5EBD3;--border:#E3D3AE;--border2:#D2BE93;
+  --ink:#23201A;--ink2:#4A3F2E;--muted:#6B5E48;
+  --gold:#F7C948;--gold-d:#B7821A;--gold-l:#FFF3C4;
+  --display:'Jua','Pretendard','Malgun Gothic',sans-serif;
+}
+body{background:var(--felt);background-image:none}
+h1,h2,h3,.jua,.topbar .brand,.round-chip,.timer,.sb-score,.sb-rank,.big-code,.claim-title,.result-hero h3,.pod .pod-score,.rank-big,.stat b,.ans-title,.team-hero h2,.form-card h2,.card-head h3,.phase-chip,.banner .banner-title h1{font-family:var(--display);font-weight:400;letter-spacing:0}
+.card{background:var(--paper);border:0;box-shadow:0 6px 0 var(--paper-edge),0 14px 28px rgba(0,0,0,.25)}
+.card-head h3{font-size:1.2rem}
+
+/* 상단 바: 펠트 위에 바로 */
+.topbar{background:transparent;border-bottom:0;backdrop-filter:none;color:var(--felt-ink);padding-top:.7rem;padding-bottom:.4rem}
+.topbar .brand{font-size:1.45rem}
+.room-chip{color:var(--felt-muted);background:var(--felt3);border-radius:999px;padding:.2em .8em}
+.room-chip b{color:var(--felt-ink)}
+.topbar .muted,.topbar .small{color:var(--felt-muted)}
+.round-chip{background:#16302B;border-radius:999px;padding:.2em .9em;font-size:1.25rem}
+.round-chip small{color:var(--felt-muted)}
+.phase-chip{font-size:1.05rem;padding:.3em 1em;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.phase-chip.claim{background:var(--gold);color:#4A3205}
+.phase-chip.reveal{background:#FBF4E4;color:#4A3205}
+.topbar .icon-btn{background:var(--felt3);border-color:transparent;color:var(--felt-ink)}
+.topbar .badge.soft{background:var(--felt3);color:var(--felt-ink)}
+.timer{background:#16302B;color:var(--felt-ink);border:3px solid var(--gold);border-radius:999px;font-size:1.9rem}
+.timer.idle{color:var(--felt-muted);border-color:var(--felt3)}
+.timer-bar{background:var(--felt3)}
+.timer-bar i{background:var(--gold)}
+
+/* 버튼 */
+.btn{background:#fff;border-color:var(--border2);box-shadow:0 3px 0 var(--border2)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--border2)}
+.btn.gold,.btn.gold:hover{background:var(--gold);color:#4A3205;border-color:var(--gold-d);text-shadow:none;box-shadow:0 4px 0 var(--gold-d);font-family:var(--display);font-weight:400}
+.btn.gold:active{box-shadow:0 1px 0 var(--gold-d)}
+.btn.primary,.btn.primary:hover{background:var(--felt);border-color:var(--felt);box-shadow:0 3px 0 #0F201C}
+.seg button.on{background:var(--felt);color:var(--felt-ink)}
+.badge.gold{background:var(--gold);color:#4A3205}
+
+/* 게임판: 나무 테두리 쟁반 + 펠트 */
+.board-card{background:var(--wood-rim);padding:clamp(8px,.8vw,14px);border-radius:26px;box-shadow:0 8px 0 var(--wood-shadow),0 18px 36px rgba(0,0,0,.35)}
+.board-card>.card-head{background:transparent;color:var(--felt-ink);padding:.15rem .5rem 0;margin-bottom:.4rem}
+.board-card>.card-head .muted,.board-card>.card-head .small{color:#E9D9BF}
+.board-card .hexboard{background:var(--felt2);border-radius:18px;box-shadow:inset 0 4px 18px rgba(0,0,0,.35);padding:.4rem}
+.board-card .legend{color:#F3E8D0;padding:.5rem .4rem 0}
+.legend .lg-empty{background:#F3E8D0;outline:0}
+.legend .lg-gold{background:var(--gold);outline:0}
+.legend .lg-cl{background:#FFF3C4}
+.board-empty{color:var(--felt-muted)}
+
+/* 점수판 */
+.sb-row{border-left:0;border-radius:14px;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--tc) 30%,transparent)}
+.sb-score{font-size:1.9rem;color:var(--td)}
+.sb-rank{font-size:1.25rem;color:#5B4A2E}
+
+/* 로그인·대기 화면 */
+.banner{box-shadow:0 8px 0 #0F201C,0 20px 40px rgba(0,0,0,.35)}
+.form-card h2{font-size:1.5rem}
+.inp{background:#fff;border-color:var(--border2)}
+.inp:focus{border-color:#2F78E8;box-shadow:0 0 0 4px rgba(47,120,232,.18)}
+.wait-note{color:var(--ink2)}
+.toast{font-family:var(--display);font-weight:400;font-size:1.1rem}
+
+/* 문제 카드: 큰 글씨 */
+.ans-big,.frac-stack .inp{font-family:var(--display);font-weight:400}
+
+/* 학생 숫자 키패드 */
+.keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:.2rem}
+.keypad button{height:clamp(44px,5.6vh,64px);border-radius:14px;border:0;background:#fff;color:var(--ink);font-family:var(--display);font-size:1.6rem;box-shadow:0 4px 0 var(--border2);cursor:pointer;touch-action:manipulation;user-select:none}
+.keypad button.fn{background:var(--paper2);color:var(--ink2);font-size:1.05rem}
+.keypad button:active{transform:translateY(2px);box-shadow:0 2px 0 var(--border2)}
+.keypad button:disabled{opacity:.4}
+.inp.kp-target{border-color:#2F78E8;box-shadow:0 0 0 4px rgba(47,120,232,.18)}
+.topbar .team-pill{color:var(--ink)}
+.board-card .legend .muted{color:#E9D9BF}
+.st-solve .p-text{font-size:clamp(1.3rem,2.3vw,2.4rem)}
+.st-solve .choice-card{font-size:1.25em;padding:.7em .8em}

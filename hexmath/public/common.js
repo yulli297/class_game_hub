@@ -1,5 +1,5 @@
 /* =============================================================
-   육각 수학 영토전 — 교사·학생 화면 공용 모듈 (window.HexCommon)
+   수학 땅 따먹기 — 교사·학생 화면 공용 모듈 (window.HexCommon)
    · 모둠 색상 · 특수 효과 아이콘 · 육각 좌표 계산 · SVG 육각 보드 그리기
    · 문제 그리기(분수·그림·가나다라 참조 카드) · 효과음 · 시간 표시
    · 서버(hexGrid.js)와 같은 규칙으로 '고를 수 있는 칸'을 계산해요
@@ -241,11 +241,20 @@
 
     const defs = `<defs>
       <linearGradient id="${pid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3C4"/><stop offset="1" stop-color="#FDE078"/></linearGradient>
+      <linearGradient id="${pid}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EFE8D8"/><stop offset="1" stop-color="#D8CFBC"/></linearGradient>
       <linearGradient id="${pid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".55" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
       <filter id="${pid}d" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy=".7" stdDeviation=".6" flood-color="#1E293B" flood-opacity=".22"/></filter>
     </defs>`;
 
-    let base = '', over = '';
+    let base = '', over = '', flipped = 0, goldFlipped = 0;
+    // 뒤집힌 칸(카드 뒷면) 그리기 — 1점인지 2점인지 아무도 몰라요
+    // 칸 두께(아래쪽 그림자 면) — 보드게임 말처럼 보이게
+    const edge = (x, y, color) => `<polygon points="${hexPoints(x, y + S * 0.16, S * 0.96)}" fill="${color}" pointer-events="none"/>`;
+    const backFace = (x, y) =>
+      edge(x, y, '#B9A47A')
+      + `<polygon class="hx-base" points="${hexPoints(x, y, S * 0.96)}" fill="#F3E8D0"/>`
+      + `<polygon points="${hexPoints(x, y, S * 0.6)}" fill="none" stroke="#D2BE93" stroke-width=".7" pointer-events="none"/>`
+      + `<polygon points="${hexPoints(x, y, S * 0.27)}" fill="#DCCBA4" pointer-events="none"/>`;
     for (const { t, x, y } of pos) {
       const owned = t.owner > 0;
       const T = team(t.owner);
@@ -254,21 +263,31 @@
       const animKey = t.key + ':' + t.owner;
       let pop = false;
       if (isNew && !container._hexAnim.has(animKey)) { container._hexAnim.add(animKey); pop = !firstPaint || opts.animateFirst; }
-      const cls = ['hx', owned ? 'owned' : 'empty', t.gold ? 'gold' : '', isCl ? 'cl' : '', sIdx ? 'sel' : '',
-        opts.selecting && !owned && !isCl && !sIdx ? 'dim' : '', clickable && (isCl || sIdx) ? 'click' : '', pop ? 'pop' : ''].filter(Boolean).join(' ');
+      const missedGold = !owned && t.gold;   // 게임이 끝나고 공개된, 아무도 못 찾은 황금 칸
+      const cls = ['hx', owned ? 'owned' : 'empty', owned && t.gold ? 'gold' : '', missedGold ? 'missed' : '', isCl ? 'cl' : '', sIdx ? 'sel' : '',
+        opts.selecting && !owned && !isCl && !sIdx ? 'dim' : '', clickable && (isCl || sIdx) ? 'click' : '', pop ? 'flip' : ''].filter(Boolean).join(' ');
       let g = `<g class="${cls}" data-key="${t.key}">`;
       if (owned) {
-        g += `<polygon class="hx-base" points="${hexPoints(x, y, S * 0.96)}" fill="${T.main}" stroke="${T.dark}" stroke-width=".9" filter="url(#${pid}d)"/>`;
-        g += `<polygon points="${hexPoints(x, y - 0.4, S * 0.8)}" fill="url(#${pid}s)" pointer-events="none"/>`;
-        g += `<text class="hx-num" x="${f1(x)}" y="${f1(y + 3.1)}" font-size="8.6" text-anchor="middle" fill="#fff" stroke="${T.dark}" stroke-width=".9" paint-order="stroke">${t.owner}</text>`;
-        if (t.gold) g += `<text x="${f1(x + W * 0.27)}" y="${f1(y - S * 0.36)}" font-size="4.6" text-anchor="middle" fill="#FDE078" stroke="#8A5A0B" stroke-width=".45" paint-order="stroke" pointer-events="none">★</text>`;
-        if (t.isStart) g += `<g transform="translate(${f1(x - W * 0.29)},${f1(y - S * 0.52)})" pointer-events="none"><path d="M-2.2 0.4 L0 -1.8 L2.2 0.4 L2.2 2.4 L-2.2 2.4 Z" fill="#fff" stroke="${T.dark}" stroke-width=".45" stroke-linejoin="round"/><rect x="-.55" y="1" width="1.1" height="1.4" fill="${T.dark}"/></g>`;
-      } else if (t.gold) {
-        g += `<polygon class="hx-base" points="${hexPoints(x, y, S * 0.96)}" fill="url(#${pid}g)" stroke="#D49B2A" stroke-width="1"/>`;
-        g += `<text x="${f1(x)}" y="${f1(y + 1)}" font-size="7.4" text-anchor="middle" fill="#D18A0F" stroke="#fff" stroke-width=".5" paint-order="stroke" pointer-events="none">★</text>`;
-        g += `<g pointer-events="none"><rect x="${f1(x - 3.6)}" y="${f1(y + 2.6)}" width="7.2" height="3.5" rx="1.75" fill="#fff" stroke="#D49B2A" stroke-width=".45"/><text x="${f1(x)}" y="${f1(y + 5.25)}" font-size="2.7" font-weight="900" text-anchor="middle" fill="#8A5A0B">2점</text></g>`;
+        let face = edge(x, y, t.gold ? '#B7821A' : T.dark)
+          + `<polygon class="hx-base" points="${hexPoints(x, y, S * 0.96)}" fill="${t.gold ? '#F7C948' : T.main}"/>`;
+        if (t.gold) face += `<polygon points="${hexPoints(x, y, S * 0.74)}" fill="${T.main}" stroke="${T.dark}" stroke-width=".7"/>`;
+        face += `<polygon points="${hexPoints(x, y - 0.4, S * (t.gold ? 0.6 : 0.8))}" fill="url(#${pid}s)" pointer-events="none"/>`;
+        face += `<text class="hx-num" x="${f1(x)}" y="${f1(y + 3.1)}" font-size="${t.gold ? 7.6 : 8.6}" text-anchor="middle" fill="#fff" stroke="${T.dark}" stroke-width=".9" paint-order="stroke">${t.owner}</text>`;
+        if (t.gold) face += `<g pointer-events="none"><circle cx="${f1(x + W * 0.3)}" cy="${f1(y - S * 0.46)}" r="2.9" fill="#FDE078" stroke="#8A5A0B" stroke-width=".5"/><text x="${f1(x + W * 0.3)}" y="${f1(y - S * 0.46 + 1.5)}" font-size="4" text-anchor="middle" fill="#8A5A0B">★</text></g>`;
+        if (t.isStart) face += `<g transform="translate(${f1(x - W * 0.29)},${f1(y - S * 0.52)})" pointer-events="none"><path d="M-2.2 0.4 L0 -1.8 L2.2 0.4 L2.2 2.4 L-2.2 2.4 Z" fill="#fff" stroke="${T.dark}" stroke-width=".45" stroke-linejoin="round"/><rect x="-.55" y="1" width="1.1" height="1.4" fill="${T.dark}"/></g>`;
+        if (pop) {
+          // 카드 뒤집기: 뒷면이 납작해지며 사라지고 → 앞면(모둠 땅)이 펼쳐져요
+          g += `<g class="hx-back">${backFace(x, y)}</g><g class="hx-face">${face}</g>`;
+          flipped++;
+          if (t.gold) goldFlipped++;
+          over += `<text class="hx-gain${t.gold ? ' g' : ''}" x="${f1(x)}" y="${f1(y - S * 0.9)}" font-size="${t.gold ? 7 : 5.4}" font-weight="900" text-anchor="middle" fill="${t.gold ? '#FDE078' : '#fff'}" stroke="${t.gold ? '#8A5A0B' : T.dark}" stroke-width="1" paint-order="stroke">${t.gold ? '★ +2' : '+1'}</text>`;
+          if (t.gold) over += `<circle class="hx-burst" cx="${f1(x)}" cy="${f1(y)}" r="${f1(S * 0.9)}" fill="none" stroke="#FDE078" stroke-width="2.2"/>`;
+        } else g += face;
+      } else if (missedGold) {
+        g += edge(x, y, '#B7821A') + `<polygon class="hx-base" points="${hexPoints(x, y, S * 0.96)}" fill="#F7C948" opacity=".75"/>`;
+        g += `<text x="${f1(x)}" y="${f1(y + 2.6)}" font-size="7" text-anchor="middle" fill="#D18A0F" stroke="#fff" stroke-width=".5" paint-order="stroke" pointer-events="none">★</text>`;
       } else {
-        g += `<polygon class="hx-base" points="${hexPoints(x, y, S * 0.96)}" fill="#EFECE4" stroke="#D4CEC0" stroke-width=".7"/>`;
+        g += backFace(x, y);
       }
       g += '</g>';
       base += g;
@@ -288,7 +307,9 @@
       }
     }
 
-    container.innerHTML = `<svg class="hexboard-svg${opts.selecting ? ' selecting' : ''}" viewBox="${f1(vx)} ${f1(vy)} ${f1(vw)} ${f1(vh)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="육각 영토 지도">${defs}<g class="hx-tiles">${base}</g><g class="hx-over" pointer-events="none">${over}</g></svg>`;
+    // 뒤집는 소리 (한 번 그릴 때 한 번만)
+    if (flipped && !opts.silent) setTimeout(() => playBeep(goldFlipped ? 'goldFlip' : 'flip'), 300);
+    container.innerHTML = `<svg class="hexboard-svg${opts.selecting ? ' selecting' : ''}" viewBox="${f1(vx)} ${f1(vy)} ${f1(vw)} ${f1(vh)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="땅 따먹기 지도">${defs}<g class="hx-tiles">${base}</g><g class="hx-over" pointer-events="none">${over}</g></svg>`;
 
     container._hexClick = clickable ? opts.onTileClick : null;
     if (!container._hexBound) {
@@ -376,6 +397,8 @@
     tick: [[0, 1200, 0.04, { vol: 0.05 }]],
     reveal: [[0, 523, 0.1], [0.09, 659, 0.1], [0.18, 784, 0.2]],
     fanfare: [[0, 523, 0.14], [0.13, 659, 0.14], [0.26, 784, 0.14], [0.4, 1047, 0.45, { vol: 0.12 }]],
+    flip: [[0, 392, 0.06, { type: 'triangle', vol: 0.07 }], [0.06, 587, 0.1, { type: 'triangle', vol: 0.07 }]],
+    goldFlip: [[0, 1047, 0.08], [0.07, 1319, 0.08], [0.14, 1568, 0.08], [0.21, 2093, 0.35, { vol: 0.12 }]],
   };
   function playBeep(type) {
     if (muted) return;
@@ -415,7 +438,7 @@
     if (sc && Array.isArray(sc.ranking)) for (const s of sc.ranking) m[s.teamId] = s;
     return m;
   }
-  const PHASE_NAME = { lobby: '대기실', solve: '문제 풀이', claim: '영토 점령', repick: '충돌 재선택', reveal: '결과 공개', gameover: '최종 결과' };
+  const PHASE_NAME = { lobby: '대기실', solve: '문제 풀이', claim: '땅 점령', repick: '충돌 재선택', reveal: '결과 공개', gameover: '최종 결과' };
   const OUTCOME = {
     correct: { text: '정답', cls: 'ok', icon: '⭕' },
     wrong: { text: '오답', cls: 'bad', icon: '❌' },

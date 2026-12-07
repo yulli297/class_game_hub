@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>육각 수학 영토전 · 교사 화면</title>
+<title>수학 땅 따먹기 · 교사 화면</title>
 <base href="/hexmath/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
 <style>
   .ov-btns{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}
@@ -32,7 +35,7 @@
   <div class="hero">
     <div class="hero-grid">
       <div class="banner" data-img="img/banner.svg" id="loginBanner">
-        <div class="banner-title"><h1>육각 수학 영토전</h1><p>모둠 대항 · 6학년 수학 단답형 땅따먹기</p></div>
+        <div class="banner-title"><h1>수학 땅 따먹기</h1><p>모둠 대항 · 6학년 수학 단답형 땅따먹기</p></div>
       </div>
       <form class="card form-card" id="loginForm" autocomplete="off">
         <h2>교사 화면 · 방 열기</h2>
@@ -55,7 +58,7 @@
 <!-- ===== 대기실 (로비) ===== -->
 <section id="scrLobby" class="screen" hidden>
   <header class="topbar">
-    <div class="brand"><span class="logo"></span>육각 수학 영토전</div>
+    <div class="brand"><span class="logo"></span>수학 땅 따먹기</div>
     <span class="badge soft">대기실</span>
     <span class="spacer"></span>
     <button class="icon-btn" data-act="mute" title="소리 켜기/끄기"></button>
@@ -121,7 +124,7 @@
 <!-- ===== 게임 진행 ===== -->
 <section id="scrGame" class="screen" hidden>
   <header class="topbar">
-    <div class="brand"><span class="logo"></span>육각 수학 영토전</div>
+    <div class="brand"><span class="logo"></span>수학 땅 따먹기</div>
     <span class="room-chip">방 <b id="gRoom"></b></span>
     <span class="round-chip" id="gRound"></span>
     <span class="badge gold" id="gBonus" hidden>★ 보너스 도전</span>
@@ -167,7 +170,7 @@
 <!-- ===== 최종 결과 ===== -->
 <section id="scrOver" class="screen" hidden>
   <header class="topbar">
-    <div class="brand"><span class="logo"></span>육각 수학 영토전</div>
+    <div class="brand"><span class="logo"></span>수학 땅 따먹기</div>
     <span class="room-chip">방 <b id="oRoom"></b></span>
     <span class="badge gold">🏆 최종 결과</span>
     <span class="small muted" id="overReason"></span>
@@ -187,7 +190,7 @@
         </div>
       </div>
     </div>
-    <div class="card board-card"><div class="card-head"><h3>🗺️ 완성된 영토 지도</h3></div><div class="hexboard" id="overBoard"></div><div class="legend" id="legendOver"></div></div>
+    <div class="card board-card"><div class="card-head"><h3>🗺️ 완성된 땅 지도</h3></div><div class="hexboard" id="overBoard"></div><div class="legend" id="legendOver"></div></div>
   </div>
 </section>
 
@@ -226,7 +229,7 @@
   const DISPLAY = qs.get('view') === 'display';
   const DCODE = String(qs.get('c') || '').trim();
   const SKEY = 'hexmath.teacher', LKEY = 'hexmath.teacher.lessons';
-  if (DISPLAY) { document.body.classList.add('display-mode'); document.title = '육각 수학 영토전 · TV 발표 화면'; }
+  if (DISPLAY) { document.body.classList.add('display-mode'); document.title = '수학 땅 따먹기 · TV 발표 화면'; }
   H.useMuteKey(DISPLAY ? 'display' : 'teacher');
 
   let S = null, session = DISPLAY ? null : H.store(SKEY), catalog = null, sem = 1;
@@ -259,7 +262,7 @@
 
   document.querySelectorAll('.logo').forEach(el => { el.innerHTML = H.LOGO_SVG; });
   $('#loginBanner').insertAdjacentHTML('afterbegin', H.bannerSvg());
-  const LEGEND = `<span><i class="lg-empty"></i>빈 칸</span><span><i style="background:#2E7CF6"></i>모둠 땅 (일반 1점)</span><span><i class="lg-gold"></i>★ 황금 칸 2점</span><span>⌂ 시작 거점</span><span class="muted">땅이 막혀 고립되면 맵의 아무 빈 칸이나 고를 수 있어요</span>`;
+  const LEGEND = `<span><i class="lg-empty"></i>뒤집힌 칸 (점령하면 공개)</span><span><i style="background:#2E7CF6"></i>모둠 땅 (일반 1점)</span><span><i class="lg-gold"></i>★ 황금 칸 2점</span><span>⌂ 시작 거점</span><span class="muted">땅이 막혀 고립되면 맵의 아무 빈 칸이나 고를 수 있어요</span>`;
   $('#legendGame').innerHTML = LEGEND;
   $('#legendOver').innerHTML = LEGEND;
   H.upgradeImages();
@@ -537,7 +540,7 @@
     } else if (ph === 'claim' || ph === 'repick') {
       const targets = st.teams.filter(t => t.claim);
       const done = targets.filter(t => t.claim.submitted).length;
-      h += `<div class="card-head"><h3>${ph === 'repick' ? '⚠️ 충돌 재선택' : '⬡ 영토 점령'}</h3><span class="spacer"></span><span class="badge ${done === targets.length ? 'ok' : 'gold'}">${done}/${targets.length} 선택 완료</span></div>`
+      h += `<div class="card-head"><h3>${ph === 'repick' ? '⚠️ 충돌 재선택' : '⬡ 땅 점령'}</h3><span class="spacer"></span><span class="badge ${done === targets.length ? 'ok' : 'gold'}">${done}/${targets.length} 선택 완료</span></div>`
         + `<p class="small" style="margin:.2rem 0">같은 칸을 고르면 <b>먼저 푼 모둠</b>이 차지하고, 밀린 모둠은 곧바로 다른 칸을 다시 골라요.</p>`;
       const log = st.roundLog ? st.roundLog.log : [];
       if (log.length) h += `<ul class="log">${log.slice(-8).map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
@@ -626,7 +629,7 @@
       const p = Math.min(3, x.rank);
       return `<div class="pod p${p}" style="${H.teamVars(x.teamId)}"><div class="medal">${MEDAL[p] || ''}</div><div class="pod-name">${esc(x.name)}</div><div class="pod-score">${x.score}점</div><div class="pod-block">${x.rank}</div></div>`;
     }).join('') || '<p class="muted">결과가 없어요.</p>';
-    $('#finalTable').innerHTML = '<thead><tr><th>순위</th><th>모둠</th><th>영토</th><th>황금 칸</th><th>총점</th><th>정답률</th></tr></thead><tbody>'
+    $('#finalTable').innerHTML = '<thead><tr><th>순위</th><th>모둠</th><th>땅</th><th>황금 칸</th><th>총점</th><th>정답률</th></tr></thead><tbody>'
       + rk.map(x => `<tr><td><b>${x.rank}등</b></td><td><span class="team-pill" style="${H.teamVars(x.teamId)}">${H.teamNum(x.teamId)}${esc(x.name)}</span></td><td class="num">${x.tiles}칸</td><td class="num">★ ${x.goldTiles}</td><td class="num"><b>${x.score}점</b></td><td class="num">${x.accuracy}% <span class="muted small">(${x.stats ? x.stats.correct : 0}/${x.played || 0})</span></td></tr>`).join('')
       + '</tbody>';
     H.renderHexBoard($('#overBoard'), { grid: st.grid, currentRound: 0 });

@@ -1,6 +1,6 @@
 'use strict';
 // =============================================================
-//  육각 수학 영토전 — 육각 맵 · 점령 규칙 엔진 (순수 함수 모음)
+//  수학 땅 따먹기 — 육각 맵 · 점령 규칙 엔진 (순수 함수 모음)
 //  · 서버(app.js)와 테스트에서 같이 써요. 화면·소켓과는 관계없어요.
 //  · 좌표: Pointy-top axial (q, r), 타일 키는 "q,r" 글자
 //  · 거리: cube 좌표 거리 (|dq| + |dr| + |dq + dr|) / 2
@@ -193,9 +193,9 @@ function validateTeamPicks(grid, teamId, picks, { picksNeeded = 1, mode = 'adjac
   return { ok: true, picks: list, maxPicks, isolated };
 }
 
-// 시간이 끝났는데 칸을 못 고른 모둠에게 서버가 대신 골라 줌 (황금 타일 우선, 없으면 랜덤)
+// 시간이 끝났는데 칸을 못 고른 모둠에게 서버가 대신 골라 줌 (2점 칸은 숨겨져 있으므로 랜덤)
 //  · 맵을 바꾸지 않고 키 배열만 돌려줌 → resolveClaims에 그대로 넣으면 돼요
-function autoPicks(grid, teamId, { count = 1, mode = 'adjacent', jumpDist = JUMP_DIST, alreadySelected = [], rng, preferGold = true } = {}) {
+function autoPicks(grid, teamId, { count = 1, mode = 'adjacent', jumpDist = JUMP_DIST, alreadySelected = [], rng, preferGold = false } = {}) {
   const rand = safeRng(rng), chosen = [];
   const n = Math.max(0, Math.floor(Number(count) || 0));
   for (let i = 0; i < n; i++) {
@@ -279,14 +279,21 @@ function computeScores(grid, teamCount) {
 }
 
 // ---------- 화면 전송 · 백업 ----------
-// 화면에 보낼 맵 (정답 정보가 없으므로 학생에게 보내도 안전)
-function publicGrid(grid) {
+// 화면에 보낼 맵 — 2점(황금) 칸은 '뒤집힌 카드'처럼 숨김
+//  · 아직 아무도 점령하지 않은 칸은 gold를 항상 false로 보내요 (개발자 도구로도 못 엿봐요)
+//  · 점령된 칸만 진짜 값을 보내고, 게임이 끝나면(revealAll) 남은 2점 칸도 공개해요
+function publicGrid(grid, { revealAll = false } = {}) {
   return {
     radius: grid.radius, teamCount: grid.teamCount, totalRounds: grid.totalRounds,
-    tiles: grid.order.map(k => { const t = grid.tiles[k]; return { key: t.key, q: t.q, r: t.r, owner: t.owner, gold: t.gold, isStart: t.isStart, claimedRound: t.claimedRound }; }),
+    tiles: grid.order.map(k => {
+      const t = grid.tiles[k];
+      const gold = (revealAll || t.owner > 0) ? !!t.gold : false;
+      return { key: t.key, q: t.q, r: t.r, owner: t.owner, gold, isStart: t.isStart, claimedRound: t.claimedRound };
+    }),
   };
 }
-const serializeGrid = grid => JSON.parse(JSON.stringify({ ...publicGrid(grid), starts: grid.starts }));
+// 백업용은 숨김 없이 전부 저장
+const serializeGrid = grid => JSON.parse(JSON.stringify({ ...publicGrid(grid, { revealAll: true }), starts: grid.starts }));
 
 // 백업 JSON → 맵 복원 (모양·값을 꼼꼼히 검사, 이상하면 null)
 function restoreGrid(data) {

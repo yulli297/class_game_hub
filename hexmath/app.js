@@ -1,10 +1,10 @@
 'use strict';
 // =====================================================
-//  육각 수학 영토전 (모둠 대항 · 6학년 수학 단답형)
+//  수학 땅 따먹기 (모둠 대항 · 6학년 수학 단답형)
 //  Node.js + Express + Socket.io — 수업 게임 모음 서버에 /hexmath 로 들어가요
 //
 //  · 선생님(교사 화면)이 방을 열면 모둠 기기(모둠당 1대)가 방 코드로 들어와 1~6모둠을 골라요.
-//  · 한 라운드 흐름: 문제 풀이(solve) → 영토 점령 선택(claim) → (겹치면 다시 고르기 repick)
+//  · 한 라운드 흐름: 문제 풀이(solve) → 땅 점령 선택(claim) → (겹치면 다시 고르기 repick)
 //                  → 결과 공개(reveal) → 선생님이 [다음 라운드] → … → 최종 결과(gameover)
 //  · 모둠마다 서로 다른 문제(같은 차시·같은 난이도)를 받아요. 정답은 서버에만 있어요.
 //  · 5의 배수 라운드는 보너스 심화 문제 → 맞히면 특수 효과 1개 (한 칸 추가 / 원격 점프 / 다음 턴 2칸)
@@ -33,7 +33,7 @@ const CONFIG = {
   DEFAULT_ROUNDS: 15,
   SOLVE_MS: 60000,            // 문제 풀이 시간 (교사가 30~120초로 바꿀 수 있음)
   BONUS_SOLVE_MS: 75000,      // 보너스 라운드 풀이 시간 (풀이 시간을 바꾸면 같은 비율로 늘어나요)
-  CLAIM_MS: 35000,            // 영토 고르기 시간
+  CLAIM_MS: 35000,            // 땅 고르기 시간
   REPICK_MS: 25000,           // 겹쳐서 다시 고르는 시간
   ADD_MS: 20000,              // 교사 '+20초'
   MAX_TIMER_MS: 10 * 60 * 1000,
@@ -81,7 +81,7 @@ app.get('/catalog', (req, res) => res.set('Cache-Control', 'public, max-age=600'
 /* ---------- 도구 ---------- */
 function cleanRoom(s) { return String(s || '').normalize('NFC').trim().replace(/[^\w가-힣\-]/g, '').slice(0, 20).toUpperCase(); }
 function cleanText(s, max) { return String(s ?? '').normalize('NFC').replace(/[\u0000-\u001f<>&"'`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max); }
-const safe = fn => { try { fn(); } catch (e) { console.error('[육각 수학 영토전 오류]', e); } };
+const safe = fn => { try { fn(); } catch (e) { console.error('[수학 땅 따먹기 오류]', e); } };
 const newToken = () => crypto.randomBytes(16).toString('hex');
 const defaultName = t => `${t}모둠`;
 const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -180,10 +180,10 @@ function makeProblemFor(r, t, isBonus, avoid) {
   for (let tries = 0; tries < 3; tries++) {
     if (isBonus) {
       try { return bonus.makeBonusProblem(lessons.unitIdsOfLessons(r.settings.lessonIds), team.bonusState, { avoidTexts: avoid }); }
-      catch (e) { console.error('[육각 수학 영토전] 보너스 문제 만들기 오류', e); }
+      catch (e) { console.error('[수학 땅 따먹기] 보너스 문제 만들기 오류', e); }
     }
     try { const p = lessons.nextProblemForTeam(team.bagState, r.settings.lessonIds, { avoidTexts: avoid }); if (p) return p; }
-    catch (e) { console.error('[육각 수학 영토전] 문제 만들기 오류', e); }
+    catch (e) { console.error('[수학 땅 따먹기] 문제 만들기 오류', e); }
   }
   return null;
 }
@@ -311,7 +311,7 @@ function finishClaimStep(r) {
       let picks;
       if (c.submitted && Array.isArray(c.picks)) picks = c.picks;
       else {
-        // 시간 안에 못 고른 모둠 → 지금 비어 있는 유효한 칸을 서버가 대신 골라요 (황금 칸 우선)
+        // 시간 안에 못 고른 모둠 → 지금 비어 있는 유효한 칸을 서버가 대신 골라요 (숨은 칸이라 랜덤)
         picks = hexGrid.autoPicks(grid, t, { count: c.need, mode: c.mode });
         c.auto = true;
         if (picks.length) { rs.autoAssigned.push({ teamId: t, keys: picks.slice(), step: stepNo }); rs.log.push(`${nameOf(t)}: 시간이 끝나 서버가 ${picks.length}칸을 대신 골랐어요.`); }
@@ -505,7 +505,7 @@ function baseView(r) {
     },
     effects: EFFECTS,
     teams: teamsView(r),
-    grid: r.grid ? hexGrid.publicGrid(r.grid) : null,
+    grid: r.grid ? hexGrid.publicGrid(r.grid, { revealAll: ph === 'gameover' }) : null,
     scores: r.grid ? hexGrid.computeScores(r.grid, s.teamCount) : null,
     step: rs && rs.step ? { kind: rs.step.kind, no: rs.step.no } : null,
     // 점령·다시 고르기 중: 지금까지 확정된 이번 라운드 점령 결과 (고른 칸은 판정 전까지 비밀)
@@ -603,7 +603,7 @@ function parseBackup(input) {
     try { size = JSON.stringify(data).length; } catch (e) { return { error: '백업 파일을 읽을 수 없어요.' }; }
     if (size > CONFIG.BACKUP_MAX_CHARS) return { error: '백업 파일이 너무 커요.' };
   }
-  if (!data || typeof data !== 'object' || data.app !== 'hexmath' || data.version !== 1) return { error: '육각 수학 영토전 백업 파일이 아니에요.' };
+  if (!data || typeof data !== 'object' || data.app !== 'hexmath' || data.version !== 1) return { error: '수학 땅 따먹기 백업 파일이 아니에요.' };
   const base = { teamCount: CONFIG.DEFAULT_TEAMS, totalRounds: CONFIG.DEFAULT_ROUNDS, lessonIds: [], solveSec: Math.round(CONFIG.SOLVE_MS / 1000) };
   const ss = data.settings && typeof data.settings === 'object' ? data.settings : {};
   const m = mergeSettings(base, { teamCount: ss.teamCount, totalRounds: ss.totalRounds, lessonIds: Array.isArray(ss.lessonIds) ? ss.lessonIds : [], solveSec: ss.solveSec ?? base.solveSec });
@@ -670,7 +670,7 @@ nsp.on('connection', socket => {
     let replied = false;
     const reply = v => { if (!replied && typeof cb === 'function') { replied = true; cb(v); } };
     try { fn(data && typeof data === 'object' ? data : {}, reply); }
-    catch (e) { console.error(`[육각 수학 영토전 오류] ${ev}`, e); reply({ ok: false, msg: '서버에서 문제가 생겼어요. 다시 해 주세요.' }); }
+    catch (e) { console.error(`[수학 땅 따먹기 오류] ${ev}`, e); reply({ ok: false, msg: '서버에서 문제가 생겼어요. 다시 해 주세요.' }); }
   });
 
   /* ===== 공통 ===== */

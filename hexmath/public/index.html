@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>육각 수학 영토전</title>
+<title>수학 땅 따먹기</title>
 <base href="/hexmath/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
 <style>
   #toasts{position:fixed}
@@ -27,7 +30,7 @@
   <div class="hero">
     <div class="hero-grid">
       <div class="banner" data-img="img/banner.svg" id="joinBanner">
-        <div class="banner-title"><h1>육각 수학 영토전</h1><p>문제를 맞히고 우리 모둠 땅을 넓혀요!</p></div>
+        <div class="banner-title"><h1>수학 땅 따먹기</h1><p>문제를 맞히고 우리 모둠 땅을 넓혀요!</p></div>
       </div>
       <div class="card form-card">
         <div class="join-step" id="joinStep1">
@@ -118,7 +121,7 @@
   function closeOverlay() { $('#overlayRoot').innerHTML = ''; }
   function updateMuteIcons() { document.querySelectorAll('[data-act="mute"]').forEach(b => { b.textContent = H.isMuted() ? '🔇' : '🔊'; }); }
   const teamOf = id => (S && S.teams ? S.teams.find(t => t.id === id) : null);
-  const LEGEND = '<div class="legend"><span><i class="lg-empty"></i>빈 칸</span><span><i class="lg-gold"></i>★ 황금 칸 2점</span><span><i class="lg-cl"></i>고를 수 있는 칸</span><span>⌂ 시작 거점</span></div>';
+  const LEGEND = '<div class="legend"><span><i class="lg-empty"></i>뒤집힌 칸 (1점? 2점?)</span><span><i class="lg-gold"></i>★ 황금 칸 2점</span><span><i class="lg-cl"></i>고를 수 있는 칸</span><span>⌂ 시작 거점</span></div>';
 
   document.querySelectorAll('.logo').forEach(el => { el.innerHTML = H.LOGO_SVG; });
   $('#joinBanner').insertAdjacentHTML('afterbegin', H.bannerSvg());
@@ -281,7 +284,7 @@
           <div class="card"><div class="card-head"><h3>📜 게임 규칙</h3></div><ol class="rules">
             <li><b class="n">1</b><span>모둠마다 서로 다른 문제가 나와요. 답은 <b>직접 입력</b>해요. (기회 2번)</span></li>
             <li><b class="n">2</b><span>맞히면 우리 땅 옆 빈 칸을 골라 점령해요. 같은 칸이 겹치면 <b>먼저 푼 모둠</b>이 가져가고, 밀린 모둠은 다시 골라요.</span></li>
-            <li><b class="n">3</b><span><b>★ 황금 칸은 2점!</b> 5라운드마다 보너스 문제를 맞히면 특수 효과 카드를 받아요.</span></li>
+            <li><b class="n">3</b><span><b>칸은 모두 뒤집혀 있어요!</b> 점령하면 뒤집히면서 1점 칸인지 ★2점 황금 칸인지 나와요. 5라운드마다 보너스 문제를 맞히면 특수 효과 카드를 받아요.</span></li>
           </ol></div>
           <div class="card"><div class="card-head"><h3>👥 접속 현황</h3></div><div class="conn-list" id="connList"></div></div>
         </div></div>`;
@@ -330,7 +333,7 @@
       if (me.effect) fxShown.add(p.id);
       card.innerHTML = `<div class="result-hero ok"><span class="big">⭕</span><div><h3>정답이에요!</h3><div class="ok-order" id="okOrder"></div></div></div>`
         + (me.effect ? H.fxCardHtml(me.effect, { reveal: first }) : '')
-        + '<div class="wait-note"><span class="spinner"></span>다른 모둠이 다 풀면 영토를 고를 수 있어요</div>'
+        + '<div class="wait-note"><span class="spinner"></span>다른 모둠이 다 풀면 땅을 고를 수 있어요</div>'
         + '<div class="mini-board"><div class="hexboard" id="miniBoard"></div></div>';
       $('#okOrder').textContent = lastOrder ? `${lastOrder}번째로 맞혔어요! 먼저 푼 모둠이 칸 고르기에서 유리해요.` : '먼저 푼 모둠이 칸 고르기에서 유리해요.';
       return;
@@ -363,12 +366,40 @@
       body = `<div class="ans-row"><input id="aNumIn" class="inp ans-big" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="숫자">${unit}</div>`;
       hint = '숫자로 써요. 소수는 둘째 자리까지 쓸 수 있어요.';
     }
-    return `<div class="ans-title">✏️ 답 입력</div>${body}<div class="hint-line">${hint}</div>`
+    // 태블릿에서 누르기 쉬운 숫자 키패드 (숫자·분수 답에만)
+    let pad = '';
+    if (p.inputType === 'frac' || !(p.inputType === 'symbol' || p.inputType === 'name')) {
+      const tail = p.inputType === 'frac'
+        ? '<button type="button" class="fn" data-k="del">지움</button><button type="button" data-k="0">0</button><button type="button" class="fn" data-k="next">다음 칸 →</button>'
+        : '<button type="button" data-k=".">.</button><button type="button" data-k="0">0</button><button type="button" class="fn" data-k="del">지움</button>';
+      pad = '<div class="keypad" id="keypad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('') + tail + '</div>';
+    }
+    return `<div class="ans-title">✏️ 답 입력</div>${body}${pad}<div class="hint-line">${hint}</div>`
       + '<div class="tries" id="tries"></div><div class="cooldown" id="cool"></div><div class="msg" id="ansMsg"></div>'
       + '<button type="button" class="btn gold xl block" id="ansBtn">제출하기</button>';
   }
   function bindAnswerInputs(p) {
     $('#ansBtn').addEventListener('click', submitAnswer);
+    const pad = $('#keypad');
+    if (pad) {
+      const order = ['aWhole', 'aNum', 'aDen', 'aNumIn'].map(id => $('#' + id)).filter(Boolean);
+      let target = order[0];
+      const mark = () => order.forEach(el => el.classList.toggle('kp-target', el === target));
+      order.forEach(el => el.addEventListener('focus', () => { target = el; mark(); }));
+      mark();
+      pad.addEventListener('pointerdown', e => { if (e.target.closest('[data-k]')) e.preventDefault(); });   // 입력칸 포커스 유지
+      pad.addEventListener('click', e => {
+        const b = e.target.closest('[data-k]');
+        if (!b || !target || busy) return;
+        const k = b.getAttribute('data-k');
+        if (k === 'del') target.value = target.value.slice(0, -1);
+        else if (k === 'next') target = order[(order.indexOf(target) + 1) % order.length];
+        else if (k === '.' && target.value.includes('.')) return;
+        else if (target.value.length < (Number(target.getAttribute('maxlength')) || 20)) target.value += k;
+        mark();
+        H.playBeep('tick');
+      });
+    }
     const onEnter = (el, fn) => el && el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); fn(); } });
     if (p.inputType === 'frac') {
       onEnter($('#aWhole'), () => $('#aNum').focus());
@@ -440,13 +471,13 @@
     btn.textContent = busy ? '채점 중…' : left > 0 ? `${Math.ceil(left / 1000)}초 기다려요` : '제출하기';
   }
 
-  /* ----- 영토 고르기 ----- */
+  /* ----- 땅 고르기 ----- */
   function buildPick(st) {
     const c = st.me.claim;
     $('#main').innerHTML = `<div class="st-main st-claim">
       <div class="card board-card"><div class="card-head"><h3>🗺️ 점령할 칸을 눌러요</h3><span class="spacer"></span><span class="small muted">반짝이는 칸만 고를 수 있어요</span></div><div class="hexboard" id="cBoard"></div>${LEGEND}</div>
       <div class="card claim-panel">
-        <div class="claim-title">${c.kind === 'repick' ? '⚠️ 다시 골라요!' : '🎉 정답! 영토를 골라요'}</div>
+        <div class="claim-title">${c.kind === 'repick' ? '⚠️ 다시 골라요!' : '🎉 정답! 땅을 골라요'}</div>
         <div class="claim-info" id="cInfo"></div>
         <div class="pick-count"><b id="cCnt">0</b><span>/ ${c.picksNeeded}칸 골랐어요</span></div>
         <div class="pick-slots" id="cSlots"></div>
@@ -482,7 +513,7 @@
     let slots = '';
     for (let i = 0; i < need; i++) {
       const k = sel[i];
-      slots += k ? `<div class="pick-slot filled">${['①', '②', '③', '④'][i] || i + 1} ${idx[k] && idx[k].gold ? '★ 황금 칸 (2점)' : '일반 칸 (1점)'}</div>` : `<div class="pick-slot">${i + 1}번째 칸</div>`;
+      slots += k ? `<div class="pick-slot filled">${['①', '②', '③', '④'][i] || i + 1} ? 뒤집어 봐야 알아요</div>` : `<div class="pick-slot">${i + 1}번째 칸</div>`;
     }
     $('#cSlots').innerHTML = slots;
     $('#cOk').disabled = busy || sel.length !== need;
@@ -532,7 +563,7 @@
     else if (me.claimDone) hero = '<div class="result-hero ok"><span class="big">⬡</span><div><h3>이번 라운드 점령 완료!</h3><div class="small">다른 모둠이 고르는 것을 기다려요.</div></div></div>';
     else hero = '<div class="result-hero wait"><span class="big">⏳</span><div><h3>이번 라운드는 점령할 수 없어요</h3><div class="small">정답 모둠이 칸을 고르고 있어요. 다음 라운드에 도전!</div></div></div>';
     $('#main').innerHTML = `<div class="st-main st-claim">
-      <div class="card board-card"><div class="card-head"><h3>🗺️ 실시간 영토 지도</h3></div><div class="hexboard" id="wBoard"></div>${LEGEND}</div>
+      <div class="card board-card"><div class="card-head"><h3>🗺️ 실시간 땅 지도</h3></div><div class="hexboard" id="wBoard"></div>${LEGEND}</div>
       <div class="side-stack">${hero}${me.effect ? H.effectBadge(me.effect) : ''}
         <div class="card"><div class="card-head"><h3>🏅 현재 순위</h3></div><div class="rank-list" id="rankList"></div></div>
       </div></div>`;
@@ -554,7 +585,7 @@
     let h;
     if (mine.outcome === 'correct') {
       const n = mine.claimed.length;
-      h = `<div class="result-hero ${mine.goldClaimed ? 'gold' : 'ok'}"><span class="big">${mine.goldClaimed ? '★' : '⭕'}</span><div><h3>정답! ${n ? `${n}칸 점령${mine.goldClaimed ? ` (황금 칸 ${mine.goldClaimed}개)` : ''}` : '점령한 칸 없음'}</h3>`
+      h = `<div class="result-hero ${mine.goldClaimed ? 'gold' : 'ok'}"><span class="big">${mine.goldClaimed ? '★' : '⭕'}</span><div><h3>정답! ${n ? `${n}칸 점령${mine.goldClaimed ? ` · ★ 황금 칸 ${mine.goldClaimed}개 발견!` : ''}` : '점령한 칸 없음'}</h3>`
         + `<div class="small">${mine.solveOrder ? `${mine.solveOrder}번째로 맞혔어요.` : ''}${mine.auto ? ' 시간이 끝나 서버가 대신 골랐어요.' : ''}${mine.lost.length ? ' 겹친 칸은 먼저 푼 모둠에게 양보했어요.' : ''}</div></div></div>`;
     } else if (mine.outcome === 'wrong') {
       h = '<div class="result-hero bad"><span class="big">❌</span><div><h3>이번 라운드는 아쉬워요</h3><div class="small">정답을 확인하고 다음 라운드에 도전해요!</div></div></div>';
@@ -578,7 +609,7 @@
     const F = st.final || { ranking: [] }, me = st.me;
     const mine = (F.ranking || []).find(x => x.teamId === me.team);
     $('#main').innerHTML = `<div class="st-main st-reveal">
-      <div class="card board-card"><div class="card-head"><h3>🏁 완성된 영토 지도</h3></div><div class="hexboard" id="oBoard"></div>${LEGEND}</div>
+      <div class="card board-card"><div class="card-head"><h3>🏁 완성된 땅 지도</h3></div><div class="hexboard" id="oBoard"></div>${LEGEND}</div>
       <div class="side-stack">
         <div class="card my-final" id="oMine"></div>
         <div class="card"><div class="card-head"><h3>🏆 최종 순위</h3></div><div class="rank-list" id="rankList"></div></div>
@@ -589,7 +620,7 @@
     $('#oMine').innerHTML = `<div class="muted" style="font-weight:800">우리 모둠 최종 순위</div>`
       + `<div class="rank-big">${MEDAL[mine.rank] || ''}${mine.rank}등</div>`
       + `<div style="margin-top:.4rem"><span class="team-pill" style="${H.teamVars(me.team)}">${H.teamNum(me.team)}${esc(mine.name)}</span>${mine.rank === 1 ? ' <span class="badge gold">🏆 우승!</span>' : ''}</div>`
-      + `<div class="stat-grid"><div class="stat"><b>${mine.tiles}</b><span>영토 (칸)</span></div><div class="stat"><b>★ ${mine.goldTiles}</b><span>황금 칸</span></div><div class="stat"><b>${mine.score}</b><span>총점</span></div><div class="stat"><b>${mine.accuracy}%</b><span>정답률</span></div></div>`;
+      + `<div class="stat-grid"><div class="stat"><b>${mine.tiles}</b><span>우리 땅 (칸)</span></div><div class="stat"><b>★ ${mine.goldTiles}</b><span>황금 칸</span></div><div class="stat"><b>${mine.score}</b><span>총점</span></div><div class="stat"><b>${mine.accuracy}%</b><span>정답률</span></div></div>`;
   }
 
   /* ---------- 자주 바뀌는 부분 (state마다) ---------- */
