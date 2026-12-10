@@ -179,7 +179,7 @@ function makeProblemFor(r, t, isBonus, avoid) {
   const team = r.teams[t];
   for (let tries = 0; tries < 3; tries++) {
     if (isBonus) {
-      try { return bonus.makeBonusProblem(lessons.unitIdsOfLessons(r.settings.lessonIds), team.bonusState, { avoidTexts: avoid }); }
+      try { return bonus.makeBonusProblem(r.settings.lessonIds, team.bonusState, { avoidTexts: avoid }); }
       catch (e) { console.error('[수학 땅 따먹기] 보너스 문제 만들기 오류', e); }
     }
     try { const p = lessons.nextProblemForTeam(team.bagState, r.settings.lessonIds, { avoidTexts: avoid }); if (p) return p; }

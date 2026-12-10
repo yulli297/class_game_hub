@@ -445,6 +445,8 @@ async function testLessons() {
 /* =============================================================
  * 3. 12개 단원 보너스 심화 문제
  * ============================================================= */
+const AREA_KINDS = ['circumToArea', 'areaToCircum', 'wireCircleArea', 'radiusChangeArea'];   // 원의 넓이 6차시
+const SHAPE_KINDS = ['trackArea', 'leaf', 'rectMinusCircles'];                                // 원의 넓이 7차시
 async function testBonus() {
   section('3. 12개 단원 보너스 심화 문제 (bonusProblems.js)');
 
@@ -495,6 +497,61 @@ async function testBonus() {
     const seen = new Set();
     for (let i = 0; i < 12; i++) seen.add(bonus.makeBonusProblem(['g6s1u1', 'g6s2u5'], st).unitId);
     assert.ok(setEq([...seen], ['g6s1u1', 'g6s2u5']));
+  });
+
+  /* ---- 원의 넓이(g6s2u5): 선택한 차시에 맞는 보너스만 ---- */
+  const draw = (ids, n, st = {}) => Array.from({ length: n }, () => bonus.makeBonusProblem(ids, st));
+  const onlyKinds = (list, kinds, where) => { for (const p of list) assert.ok(p.unitId === 'g6s2u5' && kinds.includes(p.kind), `${where}: 범위 밖 보너스 ${p.unitId}/${p.kind}`); };
+
+  await test('원의 넓이 보너스: 모든 종류가 차시에 연결되고, 1~7차시마다 1종 이상', () => {
+    const map = bonus.KIND_LESSONS.g6s2u5, types = lessons.UNIT_LESSONS.g6s2u5.map(L => L.type);
+    assert.ok(setEq(Object.keys(map), bonus.BONUS_KINDS.g6s2u5), '차시가 정해지지 않은 종류가 있어요');
+    for (const [k, ts] of Object.entries(map)) assert.ok(ts.length && ts.every(t => types.includes(t)), `${k}: 없는 차시 ${ts}`);
+    for (const t of types) assert.ok(Object.values(map).some(ts => ts.includes(t)), `${t} 차시 보너스가 없어요`);
+    // 단원 ID만 · 모르는 차시 · 표에 없는 단원은 단원 전체
+    for (const id of ['g6s2u5', 'g6s2u5:x']) assert.deepStrictEqual(bonus.allowedKindsByUnit([id]), { g6s2u5: [...bonus.BONUS_KINDS.g6s2u5] });
+    const other = lessons.UNIT_LESSONS.g6s1u1[0].id;
+    assert.deepStrictEqual(bonus.allowedKindsByUnit([other]), { g6s1u1: [...bonus.BONUS_KINDS.g6s1u1] });
+  });
+
+  await test('원의 넓이 6차시만 선택: 30회 모두 원의 넓이 구하기 4종 (7차시·둘레 문제 없음)', () => {
+    const list = draw(['g6s2u5:area'], 30);
+    onlyKinds(list, AREA_KINDS, '6차시');
+    assert.strictEqual(new Set(list.map(p => p.kind)).size, 4, '4종이 골고루 나오지 않아요');
+    assert.ok(!list.some(p => [...SHAPE_KINDS, 'semiPerimeter', 'trackPerimeter'].includes(p.kind)));
+    for (const p of list) assert.ok(!/색칠|반원|직사각형|정사각형|운동장/.test(p.text) && !p.figs.length, `6차시에 복합 도형 문제: ${p.text}`);
+  });
+
+  await test('원의 넓이 1~6차시 선택: 40회에 7차시 3종이 나오지 않음', () => {
+    const ids = ['pi', 'circum', 'diameter', 'estimate', 'method', 'area'].map(t => 'g6s2u5:' + t);
+    const list = draw(ids, 40);
+    onlyKinds(list, bonus.BONUS_KINDS.g6s2u5.filter(k => !SHAPE_KINDS.includes(k)), '1~6차시');
+    assert.strictEqual(new Set(list.map(p => p.kind)).size, 9, '1~6차시 9종이 골고루 나오지 않아요');
+  });
+
+  await test('원의 넓이 7차시만 선택: 20회 모두 여러 가지 원의 넓이 3종 (그림 포함)', () => {
+    const list = draw(['g6s2u5:shapes'], 20);
+    onlyKinds(list, SHAPE_KINDS, '7차시');
+    for (const p of list) assert.ok(p.figs.length === 1 && /^<svg[\s\S]*<\/svg>$/.test(p.figs[0].svg), `${p.kind}: 그림이 없어요`);
+  });
+
+  await test('원의 넓이 1차시만 선택: 20회 모두 측정 문제, 정답이 3·3.1·3.14로 고정되지 않음', () => {
+    const list = draw(['g6s2u5:pi'], 20);
+    onlyKinds(list, ['piMeasure'], '1차시');
+    const answers = new Set(list.map(p => p.answer100));
+    assert.ok(answers.size >= 3, `정답이 다양하지 않아요 (${[...answers]})`);
+    for (const a of [300, 310, 314]) assert.ok(!answers.has(a), `정답 ${a / 100}이 나왔어요`);
+    for (const p of list) {   // 문제 글의 숫자로 다시 계산해도 나누어떨어지고 정답과 같아야 해요
+      const m = /반지름이 (\d+) cm, 원주가 ([\d.]+) cm/.exec(lessons.plainOf(p.text));
+      assert.ok(m, `1차시 문제 글: ${p.text}`);
+      assert.strictEqual(Math.round(Number(m[2]) * 100), p.answer100 * 2 * Number(m[1]));
+    }
+  });
+
+  await test('수업 중 차시를 바꾸면 보너스 주머니가 바로 바뀜', () => {
+    const st = {};
+    onlyKinds(draw(['g6s2u5:shapes'], 1, st), SHAPE_KINDS, '7차시');
+    onlyKinds(draw(['g6s2u5:area'], 8, st), AREA_KINDS, '6차시로 바꾼 뒤');
   });
 }
 
@@ -935,7 +992,7 @@ async function testServer() {
     });
 
     /* ---- 10라운드: 마지막 보너스 (double_next 제외) ---- */
-    await step('10라운드(마지막 보너스): double_next 추첨 제외', async () => {
+    await step('10라운드(마지막 보너스): double_next 추첨 제외 · extra_now 2칸 동시 점령', async () => {
       const n = teacher.call('teacher:nextRound', {});
       assert.ok(n.ok && n.round === 10);
       assert.ok(T[1].state.isBonusRound);
@@ -944,8 +1001,20 @@ async function testServer() {
       for (const t of [1, 2, 3]) assert.notStrictEqual(acks[t].effect.id, 'double_next', `${t}모둠 마지막 라운드에 double_next`);
       assert.strictEqual(acks[1].effect.id, 'jump5');
       assert.strictEqual(acks[3].effect.id, 'extra_now');
-      claimAll();
+      // extra_now를 받은 3모둠: 마지막 라운드에도 이번 라운드에 바로 2칸
+      assert.strictEqual(room().phase, 'claim');
+      const m3 = T[3].state.me.claim, used = new Set();
+      assert.ok(m3.picksNeeded === 2 && m3.bonusExtra === 1 && m3.carryDouble === 0 && m3.mode === 'adjacent', `마지막 라운드 extra_now 적용: ${JSON.stringify(m3)}`);
+      const two = pickFor(3, m3, used);
+      assert.strictEqual(new Set(two).size, 2);
+      assert.strictEqual(T[3].call('student:submitClaim', { picks: two.slice(0, 1) }).code, 'tooFew', '2칸인데 1칸만 내도 통과됐어요');
+      assert.ok(T[3].call('student:submitClaim', { picks: two }).ok, '2칸 동시 선택 거부');
+      for (const t of [1, 2]) assert.ok(T[t].call('student:submitClaim', { picks: pickFor(t, T[t].state.me.claim, used) }).ok, `${t}모둠 점령 제출 실패`);
       assert.strictEqual(room().phase, 'reveal');
+      const r3 = T[3].state.result.teams.find(x => x.teamId === 3);
+      assert.ok(setEq(r3.claimed, two), `라운드 결과에 2칸이 기록되지 않았어요: ${JSON.stringify(r3.claimed)}`);
+      assert.ok(two.every(k => room().grid.tiles[k].owner === 3 && room().grid.tiles[k].claimedRound === 10));
+      assert.strictEqual(room().history.at(-1).teams.find(x => x.teamId === 3).claimed, 2);
       assert.ok([1, 2, 3].every(t => !teamView(T[t], t).nextDouble));
     });
 
@@ -982,6 +1051,27 @@ async function testServer() {
       assert.ok(teacher.call('teacher:closeRoom').ok);
       assert.ok(!ctl.rooms.has(CODE), '방이 남아 있어요');
       assert.strictEqual(T[1].count('roomClosed'), 1);
+    });
+
+    /* ---- 원의 넓이 6차시만 고른 방: 5라운드 보너스도 6차시 문제만 ---- */
+    await step('6차시(원의 넓이 구하기)만 선택한 방: 5라운드 보너스가 6차시 4종 안에서만 출제', () => {
+      const code = 'HXAREA', tc = nsp.connect('교사(6차시 방)');
+      assert.ok(tc.call('teacher:create', { password: 'hex-test-pw', room: code }).ok);
+      assert.ok(tc.call('teacher:start', { teamCount: 3, totalRounds: 10, lessonIds: ['g6s2u5:area'] }).ok);
+      const r = ctl.rooms.get(code);
+      assert.deepStrictEqual(r.settings.lessonIds, ['g6s2u5:area']);
+      const data = tc.call('teacher:exportBackup').backup;
+      data.completedRound = 4;   // 4라운드까지 끝난 상태로 불러와 5라운드를 여러 번 열어 봐요
+      for (let i = 0; i < 10; i++) {
+        assert.ok(tc.call('teacher:importBackup', { data }).ok);
+        const n = tc.call('teacher:nextRound', {});
+        assert.ok(n.ok && n.round === 5 && r.rs.isBonus);
+        for (const t of [1, 2, 3]) {
+          const p = r.rs.problems[t];
+          assert.ok(p.isBonus && p.unitId === 'g6s2u5' && AREA_KINDS.includes(p.kind), `${t}모둠 보너스가 6차시 문제가 아니에요: ${p.unitId}/${p.kind}`);
+        }
+      }
+      assert.ok(tc.call('teacher:closeRoom').ok);
     });
   } finally {
     // 남은 방·타이머 정리 후 서버 종료

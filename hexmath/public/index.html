@@ -324,7 +324,10 @@
       + (p.label ? `<span class="badge line">${esc(p.label)}</span>` : '')
       + (me.nextDouble ? '<span class="badge fx">×2 이번에 맞히면 2칸 점령!</span>' : '');
     if (p.isBonus) {
-      $('#pBonus').innerHTML = `<div class="bonus-banner"><span class="star">★</span><div>보너스 심화 도전!<small>맞히면 특수 효과 카드 1장을 랜덤으로 받아요.</small></div><span class="spacer"></span><span class="fx-mini">${['extra_now', 'jump5', 'double_next'].map(id => H.effectIcon(id, 'sm')).join('')}</span></div>`;
+      const last = st.round >= st.totalRounds;   // 마지막 라운드엔 '다음 턴 2칸'이 없어요
+      const fxIds = last ? ['extra_now', 'jump5'] : ['extra_now', 'jump5', 'double_next'];
+      const fxMsg = last ? '마지막 라운드! 맞히면 「한 칸 추가 점령(2칸)」 또는 「원격 점프」 중 1장을 받아요.' : '맞히면 특수 효과 카드 1장을 랜덤으로 받아요.';
+      $('#pBonus').innerHTML = `<div class="bonus-banner"><span class="star">★</span><div>보너스 심화 도전!<small>${fxMsg}</small></div><span class="spacer"></span><span class="fx-mini">${fxIds.map(id => H.effectIcon(id, 'sm')).join('')}</span></div>`;
     }
     H.renderProblemBody($('#pBody'), p);
     const card = $('#ansCard');

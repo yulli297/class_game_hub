@@ -533,8 +533,9 @@
       h += `<div class="card-head"><h3>${st.isBonusRound ? '★ 보너스 심화 라운드' : '✎ 문제 풀이 중'}</h3></div>`
         + `<div class="round-stats"><span class="badge ok">정답 ${n('correct')}</span><span class="badge warn">재도전 ${n('retry')}</span><span class="badge bad">오답 ${n('wrong')}</span><span class="badge soft">접속 ${on}/${st.teamCount}</span></div>`;
       if (st.isBonusRound) {
-        h += `<p class="small" style="margin:.2rem 0">보너스 문제를 맞히면 아래 특수 효과 중 1장을 랜덤으로 받아요.${st.round >= st.totalRounds ? ' (마지막 라운드라 「다음 턴 2칸」은 나오지 않아요)' : ''}</p>`
-          + `<div class="fx-mini">${['extra_now', 'jump5', 'double_next'].map(id => `<span class="badge fx">${H.effectIcon(id, 'sm')}${esc(H.EFFECT_META[id].name)}</span>`).join('')}</div>`;
+        const last = st.round >= st.totalRounds;
+        h += `<p class="small" style="margin:.2rem 0">보너스 문제를 맞히면 아래 특수 효과 중 1장을 랜덤으로 받아요.${last ? ' (마지막 라운드라 「다음 턴 2칸」은 나오지 않아요)' : ''}</p>`
+          + `<div class="fx-mini">${(last ? ['extra_now', 'jump5'] : ['extra_now', 'jump5', 'double_next']).map(id => `<span class="badge fx">${H.effectIcon(id, 'sm')}${esc(H.EFFECT_META[id].name)}</span>`).join('')}</div>`;
       }
       h += `<div class="lesson-sum" style="margin-top:.5rem">${summaryHtml(st.lessonSummary)}</div>`;
     } else if (ph === 'claim' || ph === 'repick') {

@@ -1,7 +1,8 @@
 'use strict';
 // =============================================================
 //  수학 땅 따먹기 — 5라운드마다 나오는 "약간 어려운" 보너스 심화 문제
-//  · 12개 단원마다 3~4종류 (2단계 계산 · 거꾸로 구하기 · 문장제 · 복합 도형)
+//  · 12개 단원마다 3종류 이상 (2단계 계산 · 거꾸로 구하기 · 문장제 · 복합 도형)
+//  · 원의 넓이 단원은 선택한 차시에 맞는 종류만 나와요 (아래 KIND_LESSONS)
 //  · 100% 단답형: inputType 'number'(answer100) 또는 'frac'(기약분수 {n, d})
 //  · 모든 계산은 정수 / 100배 정수 / 분수로만 해서 소수 계산 오차가 없어요.
 //  · 원의 넓이·원기둥 문제의 원주율은 3.1 또는 3만 써요 (3.14 쓰지 않음). 문제 글에 원주율을 꼭 적어요.
@@ -47,6 +48,26 @@ function leafFig(a) {
     + `<path d="M${x0} ${y0} A${S} ${S} 0 0 1 ${x0 + S} ${y0 + S} A${S} ${S} 0 0 1 ${x0} ${y0} Z" fill="${SH}" stroke="${C.GOLD}" stroke-width="3"/>`
     + `${lab(x0 + S / 2, y0 + S + 28, cm(a), 20)}</svg>`;
 }
+function inOutSquareFig(d) {   // 원 밖의 정사각형 + 원 + 원 안의 정사각형 (대각선 = 지름)
+  const cx = 190, cy = 110, R = 90;
+  return `${svgOpen(380, 236)}<rect x="${cx - R}" y="${cy - R}" width="${2 * R}" height="${2 * R}" fill="none" stroke="${C.GOLD}" stroke-width="3"/>`
+    + `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${C.LIGHT}" stroke-width="3"/>`
+    + `<path d="M${cx} ${cy - R} L${cx + R} ${cy} L${cx} ${cy + R} L${cx - R} ${cy} Z" fill="${SH}" stroke="${C.GOLD}" stroke-width="3"/>`
+    + `${line(cx - R, cy, cx + R, cy, C.LIGHT, 2, '6 5')}${lab(cx, cy - 8, cm(d), 20)}</svg>`;
+}
+function rectCirclesFig(r) {   // 직사각형 − 꼭 맞는 원 2개
+  const x0 = 60, y0 = 20, R = 60, W = 4 * R, H = 2 * R;
+  const hole = cx => `M${cx - R} ${y0 + R} A${R} ${R} 0 1 0 ${cx + R} ${y0 + R} A${R} ${R} 0 1 0 ${cx - R} ${y0 + R} Z`;
+  return `${svgOpen(380, 180)}<path d="M${x0} ${y0} H${x0 + W} V${y0 + H} H${x0} Z ${hole(x0 + R)} ${hole(x0 + 3 * R)}" fill="${SH}" fill-rule="evenodd" stroke="${C.GOLD}" stroke-width="3"/>`
+    + `${lab(x0 + W / 2, y0 + H + 28, cm(4 * r), 20)}${lab(x0 + W + 8, y0 + R + 8, cm(2 * r), 20, 'start')}</svg>`;
+}
+
+// 원의 넓이 1차시용 측정값 [반지름 cm, (원주÷지름)×100] — 모두 나누어떨어져서 반올림이 필요 없어요 (3 · 3.1 · 3.14는 넣지 않음)
+const MEASURE_ITEMS = ['접시', '시계', '컵 밑면', '훌라후프', '자전거 바퀴', '원형 탁자', '북', '원반', '쟁반', '냄비 뚜껑'];
+const MEASURE_CASES = [
+  [2, 313], [2, 315], [2, 316], [2, 320], [3, 312], [3, 315], [3, 318], [4, 315], [4, 317], [4, 320],
+  [5, 312], [5, 313], [5, 316], [5, 317], [5, 318], [6, 315], [6, 318], [10, 312], [10, 316], [10, 317], [15, 313], [15, 320], [25, 316], [25, 318],
+];
 
 // =============================================================
 //  단원별 생성기: 각 함수는 { text, answer100 | frac, unit, figs? } 를 돌려줘요
@@ -283,25 +304,73 @@ const GEN = {
   },
 
   // ---------- 2학기 5단원: 원의 넓이 (원주율 3.1 또는 3만) ----------
+  //  종류를 더하거나 빼면 아래 KIND_LESSONS에도 꼭 적어 주세요 (몇 차시에 나올지)
   g6s2u5: {
+    // ----- 1차시: 원주와 지름의 관계 (문제 글에 '원주율'이라는 말을 쓰지 않아요) -----
+    piMeasure() {           // 반지름 → 지름 → (원주) ÷ (지름)
+      const [r, q] = pick(MEASURE_CASES), item = pick(MEASURE_ITEMS);
+      return { text: `둥근 ${item}의 반지름과 원주를 재었더니 반지름이 ${b(r + ' cm')}, 원주가 ${b(h2s(2 * r * q) + ' cm')}였어요.<br>지름을 먼저 구한 다음, (원주) ÷ (지름)을 계산하여 소수로 나타내세요.`, answer100: q };
+    },
+    // ----- 2~3차시: 원주, 지름 -----
     semiPerimeter() {       // 반원의 둘레 = 곡선 + 지름
       const P = pick(PI_LIST), d = between(2, 10) * 2;
       return { text: `지름이 ${b(d + ' cm')}인 반원이 있어요. 이 반원의 둘레(곡선 부분과 지름을 합한 길이)는 몇 cm일까요? ${piNote(P)}`, figs: [{ svg: semiFig(d), cap: '곡선 부분 = 원주의 반' }], answer100: d * P / 2 + d * 100, unit: 'cm' };
     },
-    track() {               // 직사각형 + 양쪽 반원 (운동장 모양)
-      const P = pick(PI_LIST), a = between(2, 8) * 5, d = between(2, 10) * 2, r = d / 2;
-      const fig = [{ svg: trackFig(a, d), cap: '직사각형 양쪽에 반원 2개' }];
-      if (Math.random() < 0.5) return { text: `가로가 ${b(a + ' cm')}, 세로가 ${b(d + ' cm')}인 직사각형의 양쪽 끝에 세로를 지름으로 하는 반원을 붙여 운동장 모양을 만들었어요. 이 도형의 넓이는 몇 cm²일까요? ${piNote(P)}`, figs: fig, answer100: a * d * 100 + r * r * P, unit: 'cm²' };
-      return { text: `가로가 ${b(a + ' cm')}, 세로가 ${b(d + ' cm')}인 직사각형의 양쪽 끝에 세로를 지름으로 하는 반원을 붙여 운동장 모양을 만들었어요. 이 도형의 둘레는 몇 cm일까요? ${piNote(P)}`, figs: fig, answer100: 2 * a * 100 + d * P, unit: 'cm' };
+    trackPerimeter() {      // 직사각형 + 양쪽 반원 (운동장 모양)의 둘레
+      const P = pick(PI_LIST), a = between(2, 8) * 5, d = between(2, 10) * 2;
+      return { text: `가로가 ${b(a + ' cm')}, 세로가 ${b(d + ' cm')}인 직사각형의 양쪽 끝에 세로를 지름으로 하는 반원을 붙여 운동장 모양을 만들었어요. 이 도형의 둘레는 몇 cm일까요? ${piNote(P)}`,
+        figs: [{ svg: trackFig(a, d), cap: '직사각형 양쪽에 반원 2개' }], answer100: 2 * a * 100 + d * P, unit: 'cm' };
     },
+    // ----- 4차시: 원의 넓이 어림하기 (원의 넓이 공식을 쓰지 않아요) -----
+    estimateGap() {         // 원 밖·원 안 정사각형 넓이의 차 / 합 / 평균
+      const d = between(2, 10) * 2, out = d * d * 100, inn = out / 2;
+      const [what, ans] = pick([['차는', out - inn], ['합은', out + inn], ['평균은', (out + inn) / 2]]);
+      return { text: `지름이 ${b(d + ' cm')}인 원의 밖과 안에 정사각형을 꼭 맞게 그렸어요. 원 밖의 정사각형은 한 변의 길이가 원의 지름과 같고, 원 안의 정사각형은 두 대각선의 길이가 원의 지름과 같아요. 두 정사각형의 넓이의 ${b(what)} 몇 cm²일까요?`,
+        figs: [{ svg: inOutSquareFig(d), cap: '원 밖의 정사각형과 원 안의 정사각형' }], answer100: ans, unit: 'cm²' };
+    },
+    // ----- 5차시: 원의 넓이 구하는 방법 (잘게 잘라 붙인 직사각형) -----
+    methodRect() {          // 직사각형의 가로 또는 둘레 → 넓이 (가로 = 원주의 반, 세로 = 반지름)
+      const P = pick(PI_LIST), r = between(2, 10);
+      if (Math.random() < 0.5) return { text: `원을 한없이 잘게 잘라 이어 붙여 직사각형을 만들었더니 가로가 ${b(h2s(r * P) + ' cm')}가 되었어요. 이 직사각형의 넓이는 몇 cm²일까요? ${piNote(P)}`, answer100: r * r * P, unit: 'cm²' };
+      return { text: `반지름이 ${b(r + ' cm')}인 원을 한없이 잘게 잘라 이어 붙여 직사각형을 만들었더니 둘레가 ${b(h2s(2 * r * P + 2 * r * 100) + ' cm')}가 되었어요. 이 직사각형의 넓이는 몇 cm²일까요? ${piNote(P)}`, answer100: r * r * P, unit: 'cm²' };
+    },
+    // ----- 6차시: 원의 넓이 구하기 (원 한 개의 넓이만, 복합 도형은 7차시) -----
     circumToArea() {        // 원주 → 반지름 → 넓이
       const P = pick(PI_LIST), r = between(2, 12);
       return { text: `원주가 ${b(h2s(2 * r * P) + ' cm')}인 원의 넓이는 몇 cm²일까요? ${piNote(P)}`, answer100: r * r * P, unit: 'cm²' };
+    },
+    areaToCircum() {        // 넓이 → 반지름 → 원주
+      const P = pick(PI_LIST), r = between(2, 10);
+      return { text: `넓이가 ${b(h2s(r * r * P) + ' cm²')}인 원의 원주는 몇 cm일까요? ${piNote(P)}`, answer100: 2 * r * P, unit: 'cm' };
+    },
+    wireCircleArea() {      // 철사 길이 → 원 한 개의 원주 → 반지름 → 넓이
+      const P = pick(PI_LIST), r = between(2, 8), k = between(2, 3), wire = pick(['철사', '끈']);
+      return { text: `길이가 ${b(h2s(k * 2 * r * P) + ' cm')}인 ${K.Jw(wire, '을를')} 겹치지 않게 남김없이 모두 사용하여 크기가 같은 원 ${b(k + '개')}를 만들었어요. 원 한 개의 넓이는 몇 cm²일까요? ${piNote(P)}`, answer100: r * r * P, unit: 'cm²' };
+    },
+    radiusChangeArea() {    // 반지름을 늘린 새 원의 넓이
+      const P = pick(PI_LIST);
+      if (Math.random() < 0.5) {
+        const r1 = between(2, 8), add = between(1, 4), r = r1 + add;
+        return { text: `지름이 ${b(2 * r1 + ' cm')}인 원이 있어요. 이 원의 반지름을 ${b(add + ' cm')} 더 길게 늘려 새로운 원을 만들었어요. 새로 만든 원의 넓이는 몇 cm²일까요? ${piNote(P)}`, answer100: r * r * P, unit: 'cm²' };
+      }
+      const r = between(2, 6);
+      return { text: `넓이가 ${b(h2s(r * r * P) + ' cm²')}인 원이 있어요. 이 원의 반지름을 ${b('2배')}로 늘려 새로운 원을 만들었어요. 새로 만든 원의 넓이는 몇 cm²일까요? ${piNote(P)}`, answer100: 4 * r * r * P, unit: 'cm²' };
+    },
+    // ----- 7차시: 여러 가지 원의 넓이 (복합 도형 · 색칠한 부분) -----
+    trackArea() {           // 직사각형 + 양쪽 반원 (운동장 모양)의 넓이
+      const P = pick(PI_LIST), a = between(2, 8) * 5, d = between(2, 10) * 2, r = d / 2;
+      return { text: `가로가 ${b(a + ' cm')}, 세로가 ${b(d + ' cm')}인 직사각형의 양쪽 끝에 세로를 지름으로 하는 반원을 붙여 운동장 모양을 만들었어요. 이 도형의 넓이는 몇 cm²일까요? ${piNote(P)}`,
+        figs: [{ svg: trackFig(a, d), cap: '직사각형 양쪽에 반원 2개' }], answer100: a * d * 100 + r * r * P, unit: 'cm²' };
     },
     leaf() {                // 정사각형 안 두 개의 원의 1/4 → 나뭇잎 모양
       const P = pick(PI_LIST), a = between(2, 10) * 2;
       return { text: `한 변이 ${b(a + ' cm')}인 정사각형 안에, 정사각형의 마주 보는 두 꼭짓점을 각각 중심으로 하고 반지름이 ${b(a + ' cm')}인 원의 일부(원의 1/4)를 2개 그렸어요. 두 곡선으로 둘러싸인 색칠한 부분의 넓이는 몇 cm²일까요? ${piNote(P)}`,
         figs: [{ svg: leafFig(a), cap: '(원의 1/4 넓이) × 2 − (정사각형 넓이)' }], answer100: a * a * P / 2 - a * a * 100, unit: 'cm²' };
+    },
+    rectMinusCircles() {    // 직사각형 − 꼭 맞는 원 2개
+      const P = pick(PI_LIST), r = between(2, 10);
+      return { text: `가로가 ${b(4 * r + ' cm')}, 세로가 ${b(2 * r + ' cm')}인 직사각형 안에 지름이 ${b(2 * r + ' cm')}인 크기가 같은 원 ${b('2개')}가 꼭 맞게 들어 있어요. 색칠한 부분(직사각형에서 원 2개를 뺀 부분)의 넓이는 몇 cm²일까요? ${piNote(P)}`,
+        figs: [{ svg: rectCirclesFig(r), cap: '(직사각형 넓이) − (원의 넓이) × 2' }], answer100: r * r * (800 - 2 * P), unit: 'cm²' };
     },
   },
 
@@ -338,6 +407,33 @@ function validBonusUnits(unitIds) {
   return out.length ? out : ALL_UNITS.slice();
 }
 
+// 보너스 종류 → 나와도 되는 차시 (아직 안 배운 차시 문제가 나오지 않게)
+//  · 여기에 없는 단원은 차시를 가리지 않고 그 단원의 모든 종류가 나와요
+const KIND_LESSONS = Object.freeze({
+  g6s2u5: Object.freeze({
+    piMeasure: ['pi'],
+    semiPerimeter: ['circum', 'diameter'], trackPerimeter: ['circum', 'diameter'],
+    estimateGap: ['estimate'],
+    methodRect: ['method'],
+    circumToArea: ['area'], areaToCircum: ['area'], wireCircleArea: ['area'], radiusChangeArea: ['area'],
+    trackArea: ['shapes'], leaf: ['shapes'], rectMinusCircles: ['shapes'],
+  }),
+});
+
+// 차시 ID(또는 단원 ID) 목록 → { 단원 ID: 나올 수 있는 보너스 종류 목록 }
+//  · 차시 ID로 고른 단원은 그 차시의 종류만, 단원 ID만 있거나 모르는 차시면 그 단원 전체
+function allowedKindsByUnit(lessonOrUnitIds) {
+  const ids = (Array.isArray(lessonOrUnitIds) ? lessonOrUnitIds : []).map(String);
+  const out = {};
+  for (const u of validBonusUnits(ids)) {
+    const map = KIND_LESSONS[u];
+    const types = new Set(ids.map(s => Lessons.LESSON_BY_ID[s]).filter(L => L && L.unitId === u).map(L => L.type));
+    const kinds = map && types.size ? BONUS_KINDS[u].filter(k => (map[k] || []).some(t => types.has(t))) : [];
+    out[u] = kinds.length ? kinds : BONUS_KINDS[u].slice();
+  }
+  return out;
+}
+
 // 단원·종류를 정해서 보너스 문제 1개 (정답 포함 — 서버에만 보관)
 function makeBonusOf(unitId, kind) {
   const g = GEN[unitId] && GEN[unitId][kind];
@@ -358,17 +454,18 @@ function makeBonusOf(unitId, kind) {
   throw new Error('보너스 문제를 만들지 못했어요: ' + unitId + '/' + kind);
 }
 
-// 선택한 단원 중에서 보너스 문제 1개 (모둠마다 셔플 주머니로 단원·종류가 골고루, 모둠끼리 다른 문제)
+// 선택한 차시(단원) 중에서 보너스 문제 1개 (모둠마다 셔플 주머니로 단원·종류가 골고루, 모둠끼리 다른 문제)
+//  · lessonOrUnitIds: 차시 ID('g6s2u5:area') 또는 단원 ID('g6s2u5') 목록
 //  · teamState: 모둠마다 하나씩 두는 객체 (bonusBag, bonusBagKey를 기억)
 //  · opts.avoidTexts: 다른 모둠이 이번에 받은 문제 글 → 같은 문제 피함
-function makeBonusProblem(unitIds, teamState, opts = {}) {
-  const units = validBonusUnits(unitIds);
+function makeBonusProblem(lessonOrUnitIds, teamState, opts = {}) {
+  const allowed = allowedKindsByUnit(lessonOrUnitIds), units = Object.keys(allowed);
   const st = teamState && typeof teamState === 'object' ? teamState : {};
-  const key = units.join(',');
+  const key = units.map(u => `${u}:${allowed[u].join('+')}`).join(',');   // 차시 선택이 바뀌면 주머니를 새로 만들어요
   if (st.bonusBagKey !== key || !Array.isArray(st.bonusBag) || !st.bonusBag.length) {
     st.bonusBagKey = key;
     // 단원을 먼저 골고루 섞고, 단원마다 종류를 하나씩 → 한 단원만 반복되지 않게
-    const perUnit = units.map(u => shuffle(BONUS_KINDS[u].slice()).map(k => [u, k]));
+    const perUnit = units.map(u => shuffle(allowed[u].slice()).map(k => [u, k]));
     const bag = [];
     for (let i = 0; perUnit.some(a => a.length); i++) for (const a of shuffle(perUnit.slice())) if (a.length) bag.push(a.shift());
     st.bonusBag = bag.reverse();                  // pop()으로 앞에서부터 꺼내지게
@@ -392,6 +489,6 @@ const formatBonusAnswer = p => Lessons.formatAnswer(p);
 const formatBonusAnswerHtml = p => Lessons.formatAnswerHtml(p);
 
 module.exports = {
-  BONUS_KINDS, validBonusUnits, makeBonusOf, makeBonusProblem,
+  BONUS_KINDS, KIND_LESSONS, validBonusUnits, allowedKindsByUnit, makeBonusOf, makeBonusProblem,
   publicBonusProblem, checkBonusAnswer, formatBonusAnswer, formatBonusAnswerHtml,
 };
