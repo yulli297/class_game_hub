@@ -19,6 +19,9 @@
   .muted { color: #a89c86; }
   .btn { font-size: 22px; padding: 12px 26px; border-radius: 14px; background: #C9A227; color: #2a1f0e; border: 2px solid #f2d27a; }
   .btn:active { transform: translateY(2px); }
+  /* 입장 화면 왼쪽 위 교사모드 버튼 */
+  .teacher-corner-btn { position: fixed; left: 20px; top: 20px; z-index: 30; font-size: 22px; font-weight: 700; color: #f3ead8; text-decoration: none; background: rgba(23,19,15,.88); border: 2px solid #C9A227; border-radius: 12px; padding: 12px 24px; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+  .teacher-corner-btn:active { background: #000; }
   .btn:disabled { opacity: .35; }
   .btn.ghost { background: transparent; color: #f3ead8; border-color: #6b6255; }
 
@@ -125,6 +128,7 @@
 
 <!-- 입장 -->
 <div id="join" class="view on">
+  <a class="teacher-corner-btn" href="teacher">교사모드</a>
   <h1>🔍 동물 탐정 라이어 게임</h1>
   <div class="sub">선생님이 알려 준 방 코드를 넣고, 우리 모둠을 골라요</div>
   <div class="codeRow"><input id="code" placeholder="방 코드" maxlength="20" autocomplete="off"><button class="btn" id="checkBtn">확인</button></div>
