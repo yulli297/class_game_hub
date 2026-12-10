@@ -129,15 +129,17 @@ html, body {
 /* 좌측 하단 교사모드 버튼 */
 .teacher-corner-btn {
   position: fixed;
-  left: 16px;
-  bottom: 16px;
-  background: rgba(255, 253, 249, 0.92);
-  color: var(--text-sub);
-  border: 1.5px solid var(--wood-line);
-  border-radius: 10px;
-  padding: 8px 14px;
-  font-size: 13px;
-  font-weight: 600;
+  left: 20px;
+  top: 20px;
+  background: rgba(255, 253, 249, 0.96);
+  color: var(--wood-dark);
+  border: 2px solid var(--wood-dark);
+  border-radius: 12px;
+  padding: 12px 24px;
+  font-size: 22px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
   cursor: pointer;
   transition: all 0.15s;
 }
