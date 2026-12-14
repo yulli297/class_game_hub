@@ -2,11 +2,10 @@
 //  공놀이 통합 관리자 허브 (adminHub.js)
 //  · 8개 게임의 현재 실행 상태·접속 상태·열린 반 목록을 한곳에서 조회하고
 //    관리자 비밀번호(ADMIN_PASSWORD)로 로그인한 경우 반을 닫을 수 있어요.
-//  · 주소: /admin/ (메인 홈페이지·교사 화면에는 링크를 두지 않음)
+//  · 화면은 공놀이 정적 홈페이지(https://yulli297.github.io/homepage/admin/)에 있고,
+//    이 모듈은 Socket.io `/admin` 실시간 데이터 통로만 제공해요.
 //  · 비밀번호는 Render 환경변수 ADMIN_PASSWORD에서만 읽어요 (코드 저장 금지).
 // =============================================================
-const path = require('path');
-const express = require('express');
 const limit = require('./classLimit');
 
 const STARTED_AT = Date.now();
@@ -151,23 +150,7 @@ function buildSnapshot() {
   };
 }
 
-function mount(app, nsp) {
-  // /admin 요청 시 /admin/으로 정규화 (정적 JS/CSS 상대 경로 유지)
-  app.use((req, res, next) => {
-    if (req.path === '/admin') {
-      const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
-      return res.redirect('/admin/' + qs);
-    }
-    next();
-  });
-
-  const adminRouter = express.Router();
-  adminRouter.use(express.static(path.join(__dirname, 'admin', 'public')));
-  adminRouter.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'admin', 'public', 'index.html'));
-  });
-  app.use('/admin', adminRouter);
-
+function mount(nsp) {
   // 비밀번호 오답 횟수 제한 (IP 단위, 최대 500개 키 유지)
   const fails = new Map(); // ip -> { count, resetAt }
   function clientIp(socket) {

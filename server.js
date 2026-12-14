@@ -27,7 +27,13 @@ const app = express();
 app.set('trust proxy', true);   // Render 앞단을 거쳐도 https 주소를 제대로 알아내기 위해
 const server = http.createServer(app);
 // 접속 끊김 판정: 10초마다 확인, 15초 동안 응답 없으면 끊긴 것으로 봄
-const io = new Server(server, { pingInterval: 10000, pingTimeout: 15000 });
+// 공놀이 정적 홈페이지(yulli297.github.io/homepage/admin/)에서 관리자 소켓 연결 허용
+const ALLOWED_ADMIN_ORIGIN = 'https://yulli297.github.io';
+const io = new Server(server, {
+  pingInterval: 10000,
+  pingTimeout: 15000,
+  cors: { origin: [ALLOWED_ADMIN_ORIGIN], methods: ['GET', 'POST'] },
+});
 
 // 오류 하나 때문에 서버 전체가 꺼지지 않게 (꺼지면 모든 게임의 반이 사라짐)
 process.on('uncaughtException', e => console.error('[오류]', e));
@@ -59,8 +65,13 @@ for (const g of GAMES) {
   require(`./${g.dir}/app`)(router, io.of(g.base));
   app.use(g.base, router);
 }
-adminHub.mount(app, io.of('/admin'));
-app.get('/health', (req, res) => res.send('ok'));
+adminHub.mount(io.of('/admin'));
+app.get('/health', (req, res) => {
+  if (req.headers.origin === ALLOWED_ADMIN_ORIGIN) {
+    res.set('Access-Control-Allow-Origin', ALLOWED_ADMIN_ORIGIN);
+  }
+  res.send('ok');
+});
 // 게임마다 지금 쓰고 있는 반 수 확인용 (예: {"max":6,"card":2,"chosung":0,...})
 app.get('/usage', (req, res) => res.json(require('./classLimit').usage()));
 app.get('/favicon.ico', (req, res) => res.redirect('/card/img/icon-192.png'));   // 주소창 아이콘
