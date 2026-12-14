@@ -199,9 +199,6 @@ textarea { resize: none; font-size: 15px; line-height: 1.5; }
 .ctrlbar .spacer { flex: 1; }
 .flag-list { max-height: 30vh; overflow-y: auto; font-size: 14px; display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .flag-list div { background: #fff1f1; border-radius: 10px; padding: 6px 10px; }
-.admin-row { display: flex; gap: 8px; }
-.admin-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
-.admin-table th, .admin-table td { border-bottom: 1px solid var(--line); padding: 6px; text-align: left; }
 
 /* ---------- 공개 (TV) ---------- */
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 6px; }

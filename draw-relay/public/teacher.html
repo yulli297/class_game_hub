@@ -23,7 +23,6 @@
         </form>
         <div class="auth-links">
           <a class="btn btn-ghost btn-sm" href="/draw-relay/">학생 화면으로</a>
-          <button type="button" id="btn-open-admin" class="btn btn-ghost btn-sm hidden">관리자</button>
         </div>
       </div>
     </div>
@@ -149,20 +148,6 @@
       <p id="qr-url" class="helper-text"></p>
       <p>학급 비밀번호: <strong id="qr-spw"></strong></p>
       <button type="button" id="btn-close-qr" class="btn btn-primary">닫기</button>
-    </div>
-  </div>
-
-  <!-- 관리자 모달 -->
-  <div id="modal-admin" class="modal hidden">
-    <div class="modal-box">
-      <h3>관리자 · 전체 반 관리</h3>
-      <form id="form-admin" class="inline-form" autocomplete="off">
-        <input id="admin-pw" type="password" placeholder="관리자 비밀번호" />
-        <button type="submit" class="btn btn-primary btn-sm">조회</button>
-      </form>
-      <p id="admin-msg" class="helper-text"></p>
-      <div id="admin-list" class="admin-list"></div>
-      <button type="button" id="btn-close-admin" class="btn btn-ghost">닫기</button>
     </div>
   </div>
 

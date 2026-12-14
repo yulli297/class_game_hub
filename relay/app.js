@@ -16,6 +16,7 @@
 // =====================================================
 const express = require('express');
 const limit = require('../classLimit');   // 동시 사용 반 수 제한 (게임마다 6반)
+const adminHub = require('../adminHub');
 const path = require('path');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
@@ -23,7 +24,6 @@ const WORDS = require('./words');
 
 module.exports = function mount(app, io, testConfig) {
 
-const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || '').trim();
 const TEACHER_PASSWORD = (process.env.TEACHER_PASSWORD || '').trim();
 
 // ===== 설정 (여기 숫자만 바꾸면 규칙이 바뀌어요) =====
@@ -153,6 +153,27 @@ const CH = k => 'k:' + k.key;          // 반 전체
 const TCH = k => 'k:' + k.key + ':t';  // 반 교사
 // 동시 사용 반 수 제한에 이 게임의 반 목록을 알려 줌
 limit.register('relay', () => [...classes.values()].map(k => ({ id: k.key, online: io.adapter.rooms.get(CH(k))?.size || 0, last: k.lastActive })));
+const RELAY_PHASE = { lobby: '대기 중', writing: '이야기 쓰는 중', reveal: '이야기 공개 중' };
+adminHub.register('relay', {
+  list: () => [...classes.values()].map(k => ({
+    id: k.key,
+    name: k.name,
+    phase: RELAY_PHASE[k.game.status] || k.game.status,
+    isLive: k.game.status !== 'lobby',
+    detail: (k.game.groups && k.game.groups.length) ? `${k.game.groups.length}모둠 · ${k.settings.laps}바퀴` : `${k.settings.laps}바퀴 설정`,
+    online: io.adapter.rooms.get(CH(k))?.size || 0,
+    teachers: socketsOf(k).filter(s => s.data.role === 'teacher').length,
+    students: connectedStudents(k).length,
+    createdAt: k.createdAt,
+    lastActive: k.lastActive,
+  })),
+  close: (id) => {
+    const k = classes.get(id) || classes.get(keyOf(id));
+    if (!k) return { ok: false, msg: '이미 닫힌 반이에요.' };
+    closeClass(k, '관리자가 반을 닫았어요.');
+    return { ok: true };
+  },
+});
 
 function createClass(name, pw, spw) {
   const salt = crypto.randomBytes(8).toString('hex');
@@ -544,7 +565,7 @@ io.on('connection', (socket) => {
     else detach(socket);
   };
 
-  socket.emit('serverInfo', { gateReady: !!TEACHER_PASSWORD, adminEnabled: !!ADMIN_PASSWORD });
+  socket.emit('serverInfo', { gateReady: !!TEACHER_PASSWORD });
   on('activity', () => {});
 
   // ---------- 학생: 반 찾기 / 학급 비밀번호 / 이름 ----------
@@ -837,35 +858,6 @@ io.on('connection', (socket) => {
     if (k.game.status === 'writing' && gr && gr.writerSid === s.sid && !gr.done) { gr.idx++; startTurn(k, gr); }
     checkPresence(k);
     broadcast(k);
-  });
-
-  // ---------- 관리자 ----------
-  const adminOk = (pw) => {
-    if (!ADMIN_PASSWORD) return '관리자 비밀번호가 설정되지 않았어요. Render 환경변수 ADMIN_PASSWORD를 넣어 주세요.';
-    if (tooMany()) return '너무 많이 시도했어요. 1분 뒤에 다시 해 주세요.';
-    if (String(pw || '') !== ADMIN_PASSWORD) { failed(); return '관리자 비밀번호가 맞지 않아요.'; }
-    return '';
-  };
-  on('adminList', (data, cb) => {
-    cb = cbOf(cb);
-    const err = adminOk(obj(data).pw);
-    if (err) return cb({ ok: false, msg: err });
-    const now = Date.now();
-    const list = [...classes.values()].map(k => ({
-      name: k.name, status: k.game.status, students: connectedStudents(k).length,
-      teachers: socketsOf(k).filter(s => s.data.role === 'teacher').length,
-      idleMin: Math.floor((now - k.lastActive) / 60000), ageMin: Math.floor((now - k.createdAt) / 60000),
-    })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-    cb({ ok: true, list, max: CONFIG.MAX_CLASSES });
-  });
-  on('adminClose', (data, cb) => {
-    cb = cbOf(cb); data = obj(data);
-    const err = adminOk(data.pw);
-    if (err) return cb({ ok: false, msg: err });
-    const k = classes.get(keyOf(data.name));
-    if (!k) return cb({ ok: false, msg: '이미 닫힌 반이에요.' });
-    closeClass(k, '관리자가 반을 닫았어요.');
-    cb({ ok: true });
   });
 
   // ---------- 접속 끊김: 바로 넘기지 않음 ----------

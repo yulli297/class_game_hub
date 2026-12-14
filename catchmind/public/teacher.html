@@ -26,7 +26,7 @@
     </div>
   </section>
 
-  <!-- 2. 반 만들기 / 우리 반 들어가기 / 관리자 -->
+  <!-- 2. 반 만들기 / 우리 반 들어가기 -->
   <section id="view-auth" class="view scroll-view">
     <div class="auth-wrap">
       <div class="auth-title">
@@ -61,18 +61,6 @@
             <button class="btn btn-primary btn-lg" type="submit">들어가기</button>
           </div>
         </form>
-      </div>
-      <div class="sketch-card hidden" id="admin-card" style="margin-top:16px">
-        <div class="spiral-bar"></div>
-        <div class="setup-content">
-          <h2 class="card-h">관리자 · 열려 있는 모든 반</h2>
-          <form id="form-admin" class="admin-row" autocomplete="off">
-            <input id="a-pw" type="password" placeholder="관리자 비밀번호" />
-            <button class="btn btn-soft" type="submit">목록 보기</button>
-          </form>
-          <p id="admin-msg" class="helper-text" style="margin-top:8px"></p>
-          <table id="admin-table" class="admin-table"></table>
-        </div>
       </div>
     </div>
   </section>
@@ -268,7 +256,6 @@
     showView('view-auth'); browseOpen();
     $('login-msg').textContent = msg || '';
     if (auth && !$('l-name').value) $('l-name').value = auth.name;
-    $('admin-card').classList.toggle('hidden', !(SI && SI.adminEnabled));
   }
   let openList = [];
   function renderOpen() {
@@ -337,24 +324,6 @@
       if (!confirm(`「${S ? S.name : ''}」 반을 닫을까요?\n학생들도 모두 나가게 되고, 점수 기록이 사라져요.`)) return;
       socket.emit('closeClass', () => {});
     }
-  });
-
-  // ---------- 관리자 ----------
-  let adminPw = '';
-  const PH = { lobby: '대기실', starting: '게임 중', playing: '게임 중', round_result: '게임 중', waiting: '학생 기다리는 중', finished: '게임 끝' };
-  function adminLoad() {
-    socket.emit('adminList', { pw: adminPw }, res => {
-      if (!res.ok) { $('admin-msg').textContent = res.msg; $('admin-table').innerHTML = ''; return; }
-      $('admin-msg').textContent = `열린 반 ${res.list.length}개 / 최대 ${res.max}개`;
-      $('admin-table').innerHTML = `<tr><th>반 이름</th><th>상태</th><th>접속 학생</th><th>교사</th><th>연 지</th><th>마지막 사용</th><th></th></tr>` +
-        res.list.map(c => `<tr><td>${esc(c.name)}</td><td>${PH[c.status] || c.status}</td><td>${c.students}</td><td>${c.teachers}</td><td>${c.ageMin}분</td><td>${c.idleMin}분 전</td><td><button class="btn btn-danger btn-sm" data-close="${esc(c.name)}">닫기</button></td></tr>`).join('');
-    });
-  }
-  $('form-admin').addEventListener('submit', e => { e.preventDefault(); adminPw = $('a-pw').value; adminLoad(); });
-  $('admin-table').addEventListener('click', e => {
-    const name = e.target.dataset && e.target.dataset.close;
-    if (!name || !confirm(`「${name}」 반을 닫을까요?`)) return;
-    socket.emit('adminClose', { pw: adminPw, name }, res => { if (!res.ok) $('admin-msg').textContent = res.msg; adminLoad(); });
   });
 
   // ---------- 서버 신호 ----------

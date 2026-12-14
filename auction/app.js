@@ -14,6 +14,7 @@
 // =====================================================
 const express = require("express");
 const path = require("path");
+const adminHub = require("../adminHub");
 
 module.exports = function mount(app, nsp) {
 
@@ -48,9 +49,47 @@ const rooms = {};
 function cleanRoom(s) { return String(s || "").trim().replace(/[^\w가-힣\-]/g, "_").slice(0, 30); }
 function getRoom(code) { const r = rooms[code]; if (r) r.touched = Date.now(); return r; }
 function newRoom() {
-  return { current: null, items: ITEMS.map(() => ({ st: "idle", bids: {}, w: 0, skip: false })), touched: Date.now() };
+  return { current: null, items: ITEMS.map(() => ({ st: "idle", bids: {}, w: 0, skip: false })), createdAt: Date.now(), touched: Date.now() };
 }
 function roomCount() { return Object.keys(rooms).length; }
+
+adminHub.register("auction", {
+  list: () => Object.entries(rooms).map(([code, r]) => {
+    const stu = nsp.adapter.rooms.get("S:" + code)?.size || 0;
+    const tch = (nsp.adapter.rooms.get("T:" + code)?.size || 0) + (nsp.adapter.rooms.get("P:" + code)?.size || 0);
+    const done = r.items.filter(it => it.st === "done").length;
+    const isLive = r.current !== null;
+    const phase = isLive ? "입찰 진행 중" : (done >= ITEMS.length ? "경매 종료" : "대기 중");
+    return {
+      id: code,
+      name: code,
+      phase,
+      isLive,
+      detail: isLive ? `${r.current + 1}번 항목 입찰 중 (${done}/${ITEMS.length} 완료)` : `${done}/${ITEMS.length} 완료`,
+      online: stu + tch,
+      teachers: tch,
+      students: stu,
+      createdAt: r.createdAt || r.touched,
+      lastActive: r.touched,
+    };
+  }),
+  close: (code) => {
+    if (!rooms[code]) return { ok: false, msg: "이미 닫힌 경매방이에요." };
+    for (const ch of ["S:" + code, "P:" + code, "T:" + code]) {
+      const ids = nsp.adapter.rooms.get(ch);
+      if (!ids) continue;
+      for (const id of [...ids]) {
+        const sk = nsp.sockets.get(id);
+        if (!sk) continue;
+        sk.emit("roomClosed", { msg: "관리자가 경매방을 닫았어요." });
+        sk.leave(ch);
+        if (sk.data.room === code) { sk.data.room = null; sk.data.team = null; }
+      }
+    }
+    delete rooms[code];
+    return { ok: true };
+  },
+});
 
 /* 모둠이 지금까지 쓴 포인트 (마감된 항목만) */
 function spent(r, team) {

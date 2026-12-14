@@ -20,6 +20,7 @@ const path = require('path');
 const http = require('http');
 const express = require('express');
 const { Server } = require('socket.io');
+const adminHub = require('./adminHub');
 
 const PORT = process.env.PORT || 3000;
 const app = express();
@@ -58,6 +59,7 @@ for (const g of GAMES) {
   require(`./${g.dir}/app`)(router, io.of(g.base));
   app.use(g.base, router);
 }
+adminHub.mount(app, io.of('/admin'));
 app.get('/health', (req, res) => res.send('ok'));
 // 게임마다 지금 쓰고 있는 반 수 확인용 (예: {"max":6,"card":2,"chosung":0,...})
 app.get('/usage', (req, res) => res.json(require('./classLimit').usage()));

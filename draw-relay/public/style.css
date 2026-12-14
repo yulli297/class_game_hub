@@ -585,26 +585,9 @@ input::placeholder { color: var(--text-sub); opacity: 0.7; }
 }
 .student-row.offline { opacity: 0.45; }
 
-/* QR · 관리자 모달 */
+/* QR 모달 */
 .qr-img { width: 220px; height: 220px; display: block; margin: 0 auto 10px; background: var(--white); border: 2px solid var(--ink-dark); border-radius: 12px; padding: 8px; }
 #modal-qr .helper-text { word-break: break-all; }
-.modal-box .inline-form { margin-bottom: 8px; }
-.modal-box .inline-form input { text-align: left; }
-#modal-admin .modal-box { width: min(560px, 92vw); }
-.admin-list { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; margin: 6px 0 12px; text-align: left; }
-.admin-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--ink-soft);
-  border: 1.5px solid var(--ink-line);
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink-dark);
-}
 
 /* ---------- 발표 화면 (칠판 TV) ---------- */
 .present-notice { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 30; }

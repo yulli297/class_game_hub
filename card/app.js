@@ -10,6 +10,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const express = require('express');
 const limit = require('../classLimit');   // 동시 사용 반 수 제한 (게임마다 6반)
+const adminHub = require('../adminHub');
 const QRCode = require('qrcode');
 
 const { CONFIG, CARDS, BASE_DECK, CHOICE_POOL, DROUGHT_POOL } = require('./game/cards');
@@ -22,7 +23,6 @@ module.exports = function mount(app, io) {
 
 // 저장소가 공개라서 비밀번호는 코드에 적지 않고 Render 환경변수로만 넣어요
 const TEACHER_PASSWORD = (process.env.TEACHER_PASSWORD || '').trim(); // 교사 화면 공통 접속 비밀번호 (선생님들끼리 공유)
-const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || '').trim();     // 관리자 비밀번호 (모든 반 보기·닫기, 나만 사용)
 const DEBUG_ANSWERS = process.env.DEBUG_ANSWERS === '1'; // 테스트용: 정답을 함께 보냄 (실제 수업에서는 절대 켜지 마세요)
 
 const ROOM = {
@@ -87,6 +87,31 @@ let battleSeq = 0;
 // 동시 사용 반 수 제한에 이 게임의 반 목록을 알려 줌
 limit.register('card', () => [...classes.values()].map(c => ({ id: c.key,
   online: (io.adapter.rooms.get(SCH(c))?.size || 0) + (io.adapter.rooms.get(TCH(c))?.size || 0), last: c.lastActive })));
+adminHub.register('card', {
+  list: () => [...classes.values()].map(c => {
+    const stuOnline = Object.values(c.students).filter(s => s.socketId).length;
+    const tchOnline = io.adapter.rooms.get(TCH(c))?.size || 0;
+    const totalOnline = (io.adapter.rooms.get(SCH(c))?.size || 0) + tchOnline;
+    return {
+      id: c.key,
+      name: c.code,
+      phase: c.mode === 'game' ? '게임 모드' : '문제 모드',
+      isLive: stuOnline > 0,
+      detail: `${c.size}명 · ${unitNames(c).join(', ')}`,
+      online: totalOnline,
+      teachers: tchOnline,
+      students: stuOnline,
+      createdAt: c.createdAt,
+      lastActive: c.lastActive,
+    };
+  }),
+  close: (id) => {
+    const cls = classes.get(id) || classes.get(keyOf(id));
+    if (!cls) return { ok: false, msg: '이미 닫힌 반이에요.' };
+    closeClass(cls, '관리자가 반을 닫았어요.');
+    return { ok: true };
+  },
+});
 
 function cleanName(s) { return String(s || '').normalize('NFC').replace(/\s/g, ''); }
 function keyOf(name) { return cleanName(name).toLowerCase(); }
@@ -422,7 +447,7 @@ io.on('connection', socket => {
     return '';
   };
   on('teacherGate', (data, cb) => { cb = cbOf(cb); const err = gateErr(data && data.gate);
-    cb(err ? { ok: false, msg: err } : { ok: true, units: units.unitList(), adminEnabled: !!ADMIN_PASSWORD, maxStudents: ROOM.MAX_STUDENTS }); });
+    cb(err ? { ok: false, msg: err } : { ok: true, units: units.unitList(), maxStudents: ROOM.MAX_STUDENTS }); });
 
   on('createClass', (data, cb) => {
     cb = cbOf(cb); data = data || {};
@@ -510,30 +535,6 @@ io.on('connection', socket => {
     if (!n) return cb({ ok: false, msg: '컴퓨터와 대결 중인 학생이 없어요. (이미 대결이 끝났을 수 있어요)' });
     cb({ ok: true, n }); teacherPush(cls); pushAll(cls); // 바로 다시 컴퓨터와 붙지 않도록 자동 매칭은 하지 않음
   }));
-
-  // ---------- 관리자 (모든 반 보기·닫기) ----------
-  const adminErr = pw => {
-    if (!ADMIN_PASSWORD) return '관리자 비밀번호가 설정되지 않았어요. Render 환경변수 ADMIN_PASSWORD를 넣어 주세요.';
-    if (tooMany()) return '너무 많이 시도했어요. 1분 뒤에 다시 해 주세요.';
-    if (String(pw || '') !== ADMIN_PASSWORD) { failed(); return '관리자 비밀번호가 맞지 않아요.'; }
-    return '';
-  };
-  on('adminList', (data, cb) => {
-    cb = cbOf(cb); const err = adminErr(data && data.pw); if (err) return cb({ ok: false, msg: err });
-    const now = Date.now();
-    cb({ ok: true, max: ROOM.MAX_CLASSES, list: [...classes.values()].map(c => ({
-      name: c.code, size: c.size, mode: c.mode === 'game' ? '게임' : '문제', units: unitNames(c).join(', '),
-      online: Object.values(c.students).filter(s => s.socketId).length,
-      teachers: io.adapter.rooms.get(TCH(c))?.size || 0,
-      ageMin: Math.floor((now - c.createdAt) / 60000), idleMin: Math.floor((now - c.lastActive) / 60000),
-    })).sort((a, b) => a.name.localeCompare(b.name, 'ko')) });
-  });
-  on('adminClose', (data, cb) => {
-    cb = cbOf(cb); const err = adminErr(data && data.pw); if (err) return cb({ ok: false, msg: err });
-    const cls = classes.get(keyOf(data && data.name));
-    if (!cls) return cb({ ok: false, msg: '이미 닫힌 반이에요.' });
-    closeClass(cls, '관리자가 반을 닫았어요.'); cb({ ok: true });
-  });
 });
 
 // 컴퓨터(연습 로봇)와의 대결만 취소: 기록은 남기지 않고 덱 그대로 대결 대기로 돌려보냄

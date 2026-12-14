@@ -21,6 +21,7 @@ const bonus = require('./bonusProblems');
 const K = require('../card/game/units/_common');   // 분수 입력 형식 확인용 (읽기만 해요)
 const BAD = require('../relay/words');              // 비속어 목록은 릴레이 이야기와 같이 써요 (읽기만 해요)
 const limit = require('../classLimit');             // 동시 사용 반 수 제한 (게임마다 6반)
+const adminHub = require('../adminHub');
 
 module.exports = function mount(app, nsp, testConfig) {
 
@@ -135,6 +136,32 @@ const chSize = ch => nsp.adapter.rooms.get(ch)?.size || 0;
 limit.register('hexmath', () => [...rooms.values()].map(r => ({
   id: r.code, online: chSize(SR(r.code)) + chSize(TC(r.code)) + chSize(DV(r.code)), last: r.touched,
 })));
+const HEX_PHASE = { lobby: '대기 중', gameover: '최종 결과' };
+adminHub.register('hexmath', {
+  list: () => [...rooms.values()].map(r => {
+    const stu = chSize(SR(r.code));
+    const tch = chSize(TC(r.code)) + chSize(DV(r.code));
+    const isLive = PLAY_PHASES.has(r.phase);
+    return {
+      id: r.code,
+      name: r.code,
+      phase: HEX_PHASE[r.phase] || '게임 진행 중',
+      isLive,
+      detail: r.round ? `${r.round}/${r.settings.totalRounds}라운드 · ${connectedTeams(r).length}/${r.settings.teamCount}모둠` : `${connectedTeams(r).length}/${r.settings.teamCount}모둠 접속`,
+      online: stu + tch,
+      teachers: tch,
+      students: stu,
+      createdAt: r.createdAt || r.touched,
+      lastActive: r.touched,
+    };
+  }),
+  close: (code) => {
+    const r = rooms.get(code);
+    if (!r) return { ok: false, msg: '이미 닫힌 방이에요.' };
+    closeRoom(r, '관리자가 방을 닫았어요.');
+    return { ok: true };
+  },
+});
 const activeTeams = r => TEAM_IDS.slice(0, r.settings.teamCount);
 const connectedTeams = r => activeTeams(r).filter(t => chSize(ST(r.code, t)) > 0);
 

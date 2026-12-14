@@ -106,12 +106,6 @@
           <button class="primary">들어가기</button>
           <div class="msg" id="loginMsg"></div>
         </form>
-        <div class="box hide" id="adminBox">
-          <h2>관리자</h2>
-          <form class="row" id="adminForm" autocomplete="off"><input id="aPw" type="password" placeholder="관리자 비밀번호"><button>열린 반 보기</button></form>
-          <div class="msg" id="adminMsg"></div>
-          <table id="adminTable"></table>
-        </div>
       </div>
     </div>
   </section>
@@ -171,7 +165,7 @@ document.querySelectorAll('#cMode [data-m]').forEach(b => b.onclick = () => { cr
 function tryGate(pw, silent) {
   socket.emit('teacherGate', { gate: pw }, r => {
     if (!r.ok) { ls.del('cardGate'); gate = ''; showOnly('gate'); if (!silent) $('gateMsg').textContent = r.msg; return; }
-    gate = pw; ls.set('cardGate', pw); UNITS = r.units; $('adminBox').classList.toggle('hide', !r.adminEnabled);
+    gate = pw; ls.set('cardGate', pw); UNITS = r.units;
     if (auth) enter(auth); else showAuth();
   });
 }
@@ -213,19 +207,6 @@ function enter(a) {
     auth = a; ls.set('cardTeacher', a); inClass = true; UNITS = r.units || UNITS; editUnits = null; showOnly('main');
   });
 }
-// 관리자
-let adminPw = '';
-function adminLoad() {
-  socket.emit('adminList', { pw: adminPw }, r => {
-    $('adminMsg').textContent = r.ok ? '' : r.msg;
-    if (!r.ok) { $('adminTable').innerHTML = ''; return; }
-    $('adminTable').innerHTML = `<tr><th>반</th><th>인원</th><th>방식</th><th>단원</th><th>접속</th><th>교사</th><th>연 지</th><th>마지막 사용</th><th></th></tr>` +
-      (r.list.map(c => `<tr><td>${esc(c.name)}</td><td>${c.size}</td><td>${c.mode}</td><td>${esc(c.units)}</td><td>${c.online}</td><td>${c.teachers}</td><td>${c.ageMin}분</td><td>${c.idleMin}분 전</td><td><button class="small danger" data-aclose="${esc(c.name)}">닫기</button></td></tr>`).join('') || '<tr><td colspan="9" class="muted">열린 반이 없어요.</td></tr>') +
-      `<tr><td colspan="9" class="muted">열린 반 ${r.list.length} / 최대 ${r.max}개</td></tr>`;
-    document.querySelectorAll('[data-aclose]').forEach(b => b.onclick = () => act('adminClose', { pw: adminPw, name: b.dataset.aclose }, `${b.dataset.aclose} 반을 닫을까요?`, adminLoad));
-  });
-}
-$('adminForm').onsubmit = e => { e.preventDefault(); adminPw = $('aPw').value; adminLoad(); };
 
 // ---------- 3. 반 관리 ----------
 socket.on('tState', s => { st = s; draw(); });

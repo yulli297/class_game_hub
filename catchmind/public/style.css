@@ -802,11 +802,6 @@ canvas {
 .auth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .auth-grid .sketch-card, .lobby-grid2 .sketch-card { max-height: none; }
 .card-h { font-size: 18px; color: var(--wood-dark); margin-bottom: 4px; }
-.admin-row { display: flex; gap: 8px; }
-.admin-row input { max-width: 260px; }
-.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
-.admin-table th, .admin-table td { padding: 7px 6px; border-bottom: 1px solid var(--wood-soft); text-align: center; }
-.admin-table th { color: var(--text-sub); font-weight: 600; }
 .teacher-head { width: 100%; max-width: 1200px; }
 .lobby-grid2 {
   width: 100%;

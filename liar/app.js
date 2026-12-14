@@ -17,6 +17,7 @@ const { TOPICS } = require('./words');
 const BAD = require('../relay/words');   // 비속어 목록은 릴레이 이야기와 같이 써요
 
 const limit = require('../classLimit');   // 동시 사용 반 수 제한 (게임마다 6반)
+const adminHub = require('../adminHub');
 
 module.exports = function mount(app, nsp, testConfig) {
 
@@ -108,7 +109,7 @@ const AN = code => 'A:' + code;               // 교사 정답 확인 화면 (�
 
 function newRoom(code) {
   return {
-    code, touched: Date.now(), phase: 'lobby',
+    code, createdAt: Date.now(), touched: Date.now(), phase: 'lobby',
     settings: { rounds: 3, topics: ['동물', '음식', '운동'], customText: '', custom: [] },
     scores: Object.fromEntries(TEAM_LIST.map(t => [t, 0])),
     roundNo: 0, usedWords: new Set(), customUsed: 0, prevLiar: 0, prevTopic: '',
@@ -120,6 +121,49 @@ function getRoom(code) { const r = rooms[code]; if (r) r.touched = Date.now(); r
 const roomSize = ch => nsp.adapter.rooms.get(ch)?.size || 0;
 limit.register('liar', () => Object.values(rooms).map(r => ({ id: r.code,
   online: roomSize(SR(r.code)) + roomSize(TV(r.code)) + roomSize(AN(r.code)), last: r.touched })));
+const LIAR_PHASE = { lobby: '대기 중', final: '최종 결과' };
+adminHub.register('liar', {
+  list: () => Object.values(rooms).map(r => {
+    const stu = roomSize(SR(r.code));
+    const tch = roomSize(TV(r.code)) + roomSize(AN(r.code));
+    const isLive = r.phase !== 'lobby' && r.phase !== 'final';
+    return {
+      id: r.code,
+      name: r.code,
+      phase: LIAR_PHASE[r.phase] || '게임 진행 중',
+      isLive,
+      detail: r.roundNo ? `${r.roundNo}/${r.settings.rounds}라운드 · ${connectedTeams(r).length}모둠` : `${connectedTeams(r).length}모둠 접속`,
+      online: stu + tch,
+      teachers: tch,
+      students: stu,
+      createdAt: r.createdAt || r.touched,
+      lastActive: r.touched,
+    };
+  }),
+  close: (code) => {
+    const r = rooms[code];
+    if (!r) return { ok: false, msg: '이미 닫힌 방이에요.' };
+    noTimer(r);
+    const channels = [SR(r.code), TV(r.code), AN(r.code), ...TEAM_LIST.map(t => ST(r.code, t))];
+    const notified = new Set();
+    for (const ch of channels) {
+      const ids = nsp.adapter.rooms.get(ch);
+      if (!ids) continue;
+      for (const id of [...ids]) {
+        const sk = nsp.sockets.get(id);
+        if (!sk) continue;
+        if (!notified.has(id)) {
+          notified.add(id);
+          sk.emit('roomClosed', { msg: '관리자가 방을 닫았어요.' });
+        }
+        sk.leave(ch);
+        if (sk.data.room === r.code) { sk.data.room = null; sk.data.team = null; }
+      }
+    }
+    delete rooms[r.code];
+    return { ok: true };
+  },
+});
 function connectedTeams(r) {
   return TEAM_LIST.filter(t => { const s = nsp.adapter.rooms.get(ST(r.code, t)); return s && s.size > 0; });
 }

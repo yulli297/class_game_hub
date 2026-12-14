@@ -9,6 +9,7 @@
 // =====================================================
 const express = require('express');
 const limit = require('../classLimit');   // 동시 사용 반 수 제한 (게임마다 6반)
+const adminHub = require('../adminHub');
 const path = require('path');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
@@ -19,7 +20,6 @@ module.exports = function mount(app, io) {
 
 const STDICT_KEY = (process.env.STDICT_KEY || '').trim();         // 표준국어대사전 키 (메인)
 const OPENDICT_KEY = (process.env.OPENDICT_KEY || '').trim();     // 우리말샘 키 (비상용, 전체 단어 모드에서만)
-const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || '').trim(); // 관리자 비밀번호 (모든 반 보기·닫기). 비우면 관리자 기능 꺼짐
 // 교사 화면 공통 접속 비밀번호 (선생님들끼리만 공유). 저장소가 공개라서 코드에 적지 않고 Render 환경변수로만 넣어요
 const TEACHER_PASSWORD = (process.env.TEACHER_PASSWORD || '').trim();
 
@@ -221,6 +221,32 @@ const CH = k => 'k:' + k.key;              // 반 전체 (학생 + 교사)
 const TCH = k => 'k:' + k.key + ':t';      // 반 교사
 // 동시 사용 반 수 제한에 이 게임의 반 목록을 알려 줌
 limit.register('chosung', () => [...classes.values()].map(k => ({ id: k.key, online: io.adapter.rooms.get(CH(k))?.size || 0, last: k.lastActive })));
+const CHOSUNG_PHASE = { lobby: '대기 중', assigning: '시작 준비', playing: '진행 중', roundEnd: '라운드 종료', gameOver: '종료' };
+adminHub.register('chosung', {
+  list: () => [...classes.values()].map(k => {
+    const ss = socketsOf(k);
+    const teachers = ss.filter(s => s.data.role === 'teacher').length;
+    const students = [...k.members.values()].filter(s => s.connected).length;
+    return {
+      id: k.key,
+      name: k.name,
+      phase: CHOSUNG_PHASE[k.game.phase] || k.game.phase,
+      isLive: k.game.phase !== 'lobby' && k.game.phase !== 'gameOver',
+      detail: `${R(k).label} · ${WORD_TYPES[k.wordType].label}` + (k.game.round ? ` · ${k.game.round}/${CONFIG.TOTAL_ROUNDS}라운드` : ''),
+      online: io.adapter.rooms.get(CH(k))?.size || 0,
+      teachers,
+      students,
+      createdAt: k.createdAt,
+      lastActive: k.lastActive,
+    };
+  }),
+  close: (id) => {
+    const k = classes.get(id) || classes.get(keyOf(id));
+    if (!k) return { ok: false, msg: '이미 닫힌 반이에요.' };
+    closeClass(k, '관리자가 반을 닫았어요.');
+    return { ok: true };
+  },
+});
 const RCH = (k, id) => 'k:' + k.key + ':r' + id; // 반 안의 게임 방
 const unit = (k, n) => k.type === 'team' ? `${n}모둠` : `${n}번`;
 
@@ -288,7 +314,7 @@ function teacherInfo(k) {
   return { name: k.name, spw: k.spw, chosungList: k.chosungList, maxNum: R(k).maxNum, totalRounds: CONFIG.TOTAL_ROUNDS };
 }
 function serverInfo() {
-  return { keys: { stdict: !!STDICT_KEY, opendict: !!OPENDICT_KEY }, gateReady: !!TEACHER_PASSWORD, adminEnabled: !!ADMIN_PASSWORD };
+  return { keys: { stdict: !!STDICT_KEY, opendict: !!OPENDICT_KEY }, gateReady: !!TEACHER_PASSWORD };
 }
 // 학생 화면의 '반 찾기' 목록 (반 이름만 보여 줌)
 function classNames() { return [...classes.values()].map(k => k.name).sort((a, b) => a.localeCompare(b, 'ko')); }
@@ -843,39 +869,6 @@ io.on('connection', (socket) => {
       }
     }
     cb(out);
-  });
-
-  // ---------- 관리자 (모든 반 보기·닫기) ----------
-  const adminOk = (pw) => {
-    if (!ADMIN_PASSWORD) return '관리자 비밀번호가 설정되지 않았어요. Render 환경변수 ADMIN_PASSWORD를 넣어 주세요.';
-    if (tooMany()) return '너무 많이 시도했어요. 1분 뒤에 다시 해 주세요.';
-    if (String(pw || '') !== ADMIN_PASSWORD) { failed(); return '관리자 비밀번호가 맞지 않아요.'; }
-    return '';
-  };
-  on('adminList', (data, cb) => {
-    cb = cbOf(cb);
-    const err = adminOk(data && data.pw);
-    if (err) return cb({ ok: false, msg: err });
-    const now = Date.now();
-    const list = [...classes.values()].map(k => {
-      const ss = socketsOf(k);
-      return {
-        name: k.name, type: R(k).label, word: WORD_TYPES[k.wordType].label, phase: k.game.phase,
-        students: [...k.members.values()].filter(s => s.connected).length,
-        teachers: ss.filter(s => s.data.role === 'teacher').length,
-        idleMin: Math.floor((now - k.lastActive) / 60000), ageMin: Math.floor((now - k.createdAt) / 60000),
-      };
-    }).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-    cb({ ok: true, list, max: CONFIG.MAX_CLASSES });
-  });
-  on('adminClose', (data, cb) => {
-    cb = cbOf(cb);
-    const err = adminOk(data && data.pw);
-    if (err) return cb({ ok: false, msg: err });
-    const k = classes.get(keyOf(data && data.name));
-    if (!k) return cb({ ok: false, msg: '이미 닫힌 반이에요.' });
-    closeClass(k, '관리자가 반을 닫았어요.');
-    cb({ ok: true });
   });
 
   // ---------- 접속 끊김 ----------

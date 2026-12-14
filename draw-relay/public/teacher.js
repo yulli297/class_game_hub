@@ -18,7 +18,6 @@
   let clockOffset = 0;
   let toastTimer = null;
   let idleDisconnected = false;
-  let adminPwCache = '';
 
   function showView(id) {
     for (const v of VIEWS) {
@@ -351,9 +350,6 @@
     if (!info.gateReady && $('gate-msg')) {
       $('gate-msg').textContent = '서버에 TEACHER_PASSWORD 환경변수가 설정되지 않았어요.';
     }
-    if ($('btn-open-admin')) {
-      $('btn-open-admin').classList.toggle('hidden', !info.adminEnabled);
-    }
   });
 
   socket.on('teacherInfo', (info) => renderTeacherInfo(info));
@@ -534,53 +530,6 @@
     if (confirm('반을 닫으면 모든 학생 연결과 그림이 사라져요. 정말 닫을까요?')) {
       socket.emit('closeClass', () => {});
     }
-  });
-
-  // 관리자 모달
-  function loadAdminList() {
-    socket.emit('adminList', { pw: adminPwCache }, (res) => {
-      if (!res || !res.ok) {
-        $('admin-msg').textContent = (res && res.msg) || '목록을 불러올 수 없어요.';
-        return;
-      }
-      $('admin-msg').textContent = `열린 반 ${res.list.length} / 최대 ${res.max}개`;
-      const box = $('admin-list');
-      box.innerHTML = '';
-      for (const c of res.list) {
-        const row = document.createElement('div');
-        row.className = 'admin-row';
-        const txt = document.createElement('span');
-        txt.textContent = `${c.name} (${c.status}) · 학생 ${c.students}명 · 미사용 ${c.idleMin}분`;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn btn-danger btn-xs';
-        btn.textContent = '닫기';
-        btn.addEventListener('click', () => {
-          if (confirm(`${c.name} 반을 닫을까요?`)) {
-            socket.emit('adminClose', { pw: adminPwCache, name: c.name }, () => loadAdminList());
-          }
-        });
-        row.appendChild(txt);
-        row.appendChild(btn);
-        box.appendChild(row);
-      }
-    });
-  }
-
-  $('btn-open-admin')?.addEventListener('click', () => {
-    $('admin-msg').textContent = '';
-    $('admin-list').innerHTML = '';
-    $('modal-admin').classList.remove('hidden');
-  });
-
-  $('btn-close-admin')?.addEventListener('click', () => {
-    $('modal-admin').classList.add('hidden');
-  });
-
-  $('form-admin')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    adminPwCache = $('admin-pw').value || '';
-    loadAdminList();
   });
 
   $('btn-reconnect')?.addEventListener('click', () => location.reload());
