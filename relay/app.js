@@ -2,7 +2,7 @@
 //  릴레이 이야기 짓기 서버 (초등 국어 실시간 이어 쓰기)
 //  Node.js + Express + Socket.io
 //
-//  · 선생님이 반 이름(예: 천곡64)으로 '반'을 만들면 그 반만의 방이 열려요. 여러 반이 동시에 써도 섞이지 않아요.
+//  · 선생님이 반 이름(예: 6학년1반)으로 '반'을 만들면 그 반만의 방이 열려요. 여러 반이 동시에 써도 섞이지 않아요.
 //  · 시작하면 4명씩 랜덤 모둠(남는 인원은 5명 모둠). 한 사람이 한 문장씩, 바로 앞 문장만 보고 이어 써요.
 //  · 한 바퀴에 특수 단어 2개 (모둠원이 돌아가며 받고, 3바퀴째는 랜덤). 받은 학생은 그 단어를 꼭 넣어요.
 //  · 다 쓰면 교사 화면(TV)에서 모둠 이야기를 한 문장씩 공개해요.
@@ -223,10 +223,10 @@ function makeGroups(sids) {
   list.forEach((sid, i) => groups[i % count].push(sid));
   return groups;
 }
-// 한 판 더: 지난 모둠 그대로 + 나간 학생 빼기 + 새로 온 학생은 인원이 적은 모둠에
+// 한 판 더: 지난 모둠 그대로 + 나간 학생(미접속) 빼기 + 새로 온 학생은 인원이 적은 모둠에
 function reuseGroups(k) {
   const live = new Set(connectedStudents(k).map(s => s.sid));
-  let groups = (k.lastGroups || []).map(g => g.filter(sid => k.students.has(sid)));
+  let groups = (k.lastGroups || []).map(g => g.filter(sid => live.has(sid)));
   const placed = new Set(groups.flat());
   for (const sid of live) {
     if (placed.has(sid)) continue;
@@ -283,7 +283,7 @@ function pickFirsts(k, count) {
 function startWriting(k, regroup) {
   const old = k.game;
   for (const gr of old.groups) clearTimeout(gr.timer);
-  for (const s of [...k.students.values()]) if (!s.connected && k.game.status === 'lobby') removeStudent(k, s);
+  for (const s of [...k.students.values()]) if (!s.connected) removeStudent(k, s);
   const lists = regroup || !k.lastGroups ? makeGroups(connectedStudents(k).map(s => s.sid)) : reuseGroups(k);
   const g = freshGame(k);
   k.game = g;
@@ -685,7 +685,7 @@ io.on('connection', (socket) => {
     const name = cleanName(data.name);
     const pw = String(data.pw || '');
     const spw = String(data.spw || '').trim();
-    if (!NAME_RE.test(name)) return cb({ ok: false, msg: '반 이름은 띄어쓰기 없이 한글·영문·숫자 2~12자로 써 주세요. (예: 천곡64)' });
+    if (!NAME_RE.test(name)) return cb({ ok: false, msg: '반 이름은 띄어쓰기 없이 한글·영문·숫자 2~12자로 써 주세요. (예: 6학년1반)' });
     if (!SPW_RE.test(spw)) return cb({ ok: false, msg: '학급 비밀번호는 띄어쓰기 없이 2~20자로 정해 주세요. (예: 숫자 4자리)' });
     if (pw.length < 4 || pw.length > 20) return cb({ ok: false, msg: '학급 관리 비밀번호(교사용)는 4~20자로 정해 주세요.' });
     if (classes.has(keyOf(name))) return cb({ ok: false, msg: '이미 열려 있는 반 이름이에요. 우리 반이면 「우리 반 들어가기」로 들어가고, 아니면 다른 이름을 써 주세요.' });
