@@ -22,7 +22,8 @@ const GAMES_META = [
   { id: 'auction',    name: '지구 사수! 실천 비밀 경매', subject: '환경·사회',  kind: '모둠 경매',     studentUrl: '/auction/',    teacherUrl: '/auction/teacher',    limited: false },
   { id: 'liar',       name: '동물 탐정 라이어 게임',     subject: '추리',       kind: '모둠 대항',     studentUrl: '/liar/',       teacherUrl: '/liar/teacher',       limited: true },
   { id: 'hexmath',    name: '수학 땅 따먹기',            subject: '6학년 수학', kind: '모둠 대항',     studentUrl: '/hexmath/',    teacherUrl: '/hexmath/teacher',    limited: true },
-  { id: 'draw-relay', name: '릴레이 그림 그리기',        subject: '미술',       kind: '모둠 릴레이',   studentUrl: '/draw-relay/', teacherUrl: '/draw-relay/teacher', limited: true },
+  { id: 'draw-relay',    name: '릴레이 그림 그리기',        subject: '미술',       kind: '모둠 릴레이',   studentUrl: '/draw-relay/',    teacherUrl: '/draw-relay/teacher',    limited: true },
+  { id: 'telestrations', name: '텔레스트레이션',            subject: '미술',       kind: '모둠 릴레이',   studentUrl: '/telestrations/', teacherUrl: '/telestrations/teacher', limited: true },
 ];
 
 const providers = new Map(); // gameId -> { list: () => [...], close: (id) => { ok, msg? } }

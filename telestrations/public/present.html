@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>텔레스트레이션 · 결과 발표 화면</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="present-body">
+  <div id="present-auth-notice" class="present-notice hidden">
+    <div class="sketch-card start-card">
+      <div class="spiral-bar"></div>
+      <div class="start-content">
+        <h2>발표 화면 연결 안내</h2>
+        <p id="present-auth-msg" class="brand-sub"></p>
+        <button type="button" id="btn-present-retry" class="btn btn-primary">다시 연결</button>
+        <a class="btn btn-ghost" href="/telestrations/teacher">교사 화면으로 가기</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="present-main" class="present-layout hidden">
+    <header class="top-bar present-top">
+      <div class="bar-left">
+        <span class="pill-class" id="p-class-name"></span>
+        <div id="p-group-tabs" class="tab-inline"></div>
+      </div>
+      <div class="bar-right">
+        <button type="button" id="btn-refresh-meta" class="btn btn-ghost btn-sm">새로고침</button>
+        <button type="button" id="btn-fullscreen" class="btn btn-primary btn-sm">전체 화면</button>
+      </div>
+    </header>
+
+    <nav id="p-chain-tabs" class="chain-nav"></nav>
+
+    <main id="p-stage" class="present-stage">
+      <div id="p-empty-state" class="empty-state">
+        <p>발표할 모둠과 스케치북을 골라 주세요.</p>
+      </div>
+
+      <div id="p-chain-header" class="present-chain-head hidden">
+        <span class="pill-group" id="p-chain-group"></span>
+        <span class="pill-me" id="p-chain-author"></span>
+        <span class="pill-round" id="p-step-progress">1 / 1 단계</span>
+      </div>
+
+      <section id="p-reveal-section" class="present-reveal-section hidden">
+        <!-- 1. 단계별 가운데 크게 보기 -->
+        <div id="p-single-view" class="present-single-view">
+          <article id="p-single-card" class="present-single-card">
+            <div class="spiral-bar mini"></div>
+            <div class="single-card-head">
+              <span id="p-single-badge" class="reveal-badge badge-topic">0단계 · 첫 주제</span>
+              <span id="p-single-actor" class="single-actor"></span>
+            </div>
+            <div class="single-card-body">
+              <p id="p-single-text" class="single-text hidden"></p>
+              <img id="p-single-img" class="single-img hidden" alt="릴레이 그림" />
+              <div id="p-single-empty" class="single-empty hidden"></div>
+            </div>
+          </article>
+        </div>
+
+        <!-- 2. 마지막 전체 한눈에 보기 (6등분 그리드) -->
+        <div id="p-summary-view" class="present-summary-view hidden">
+          <div id="p-summary-grid" class="present-summary-grid"></div>
+        </div>
+
+        <div class="step-controls">
+          <button type="button" id="btn-prev-step" class="btn btn-soft btn-lg">◀ 이전 단계</button>
+          <button type="button" id="btn-next-step" class="btn btn-primary btn-lg">다음 단계 공개 ▶</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="idle-overlay" class="modal hidden">
+    <div class="modal-box">
+      <h3>연결이 잠시 끊겼어요</h3>
+      <p id="idle-msg"></p>
+      <button type="button" id="btn-reconnect" class="btn btn-primary">다시 연결하기</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="present.js"></script>
+</body>
+</html>

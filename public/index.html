@@ -38,6 +38,8 @@
   .hexmath .go{background:#2f3b4c;color:#f3d27a;border:1px solid #c9a13a}
   .draw-relay{background:linear-gradient(160deg,#fffdfb,#e6f2f6);border:2px solid #2b4c59;color:#213942}
   .draw-relay h2{color:#2b4c59}.draw-relay .go{background:#2e8bc0;color:#fff}
+  .telestrations{background:linear-gradient(160deg,#fffdfb,#e3dbf4);border:2px solid #2e224a;color:#23193a}
+  .telestrations h2{color:#2e224a}.telestrations .go{background:#6b47c8;color:#fff}
   .teacher{position:fixed;left:20px;top:20px;z-index:30;color:#f3eee4;font-size:22px;font-weight:700;background:rgba(0,0,0,.6);border:2px solid rgba(255,255,255,.75);
     border-radius:12px;padding:12px 24px;text-decoration:none;cursor:pointer}
   .tmenu{position:fixed;left:20px;top:84px;z-index:30;display:none;flex-direction:column;gap:8px;background:#2a2533;border:1px solid #555;border-radius:10px;padding:10px}
@@ -88,9 +90,14 @@
       <p class="desc">앞 친구의 그림을 잠깐 보고 이어 그려요!<br>우리 모둠 그림은 어떻게 변할까요?</p>
       <span class="go">입장하기</span>
     </a>
+    <a class="game telestrations" href="telestrations/">
+      <h2>텔레스트레이션</h2>
+      <p class="desc">주제를 그림으로, 그림을 글자로 번갈아 이어가요!<br>처음 주제가 어떻게 변할까요?</p>
+      <span class="go">입장하기</span>
+    </a>
   </div>
   <a class="teacher" id="tbtn">교사모드</a>
-  <div class="tmenu" id="tmenu"><a href="card/teacher">수학 카드 대전 · 교사 화면</a><a href="chosung/teacher">초성 퀴즈 · 교사 화면</a><a href="catchmind/teacher">캐치마인드 · 교사 화면</a><a href="relay/teacher">릴레이 이야기 짓기 · 교사 화면</a><a href="auction/teacher">비밀 경매 · 교사 화면</a><a href="liar/teacher">라이어 게임 · 교사 화면</a><a href="hexmath/teacher">수학 땅 따먹기 · 교사 화면</a><a href="draw-relay/teacher">릴레이 그림 그리기 · 교사 화면</a></div>
+  <div class="tmenu" id="tmenu"><a href="card/teacher">수학 카드 대전 · 교사 화면</a><a href="chosung/teacher">초성 퀴즈 · 교사 화면</a><a href="catchmind/teacher">캐치마인드 · 교사 화면</a><a href="relay/teacher">릴레이 이야기 짓기 · 교사 화면</a><a href="auction/teacher">비밀 경매 · 교사 화면</a><a href="liar/teacher">라이어 게임 · 교사 화면</a><a href="hexmath/teacher">수학 땅 따먹기 · 교사 화면</a><a href="draw-relay/teacher">릴레이 그림 그리기 · 교사 화면</a><a href="telestrations/teacher">텔레스트레이션 · 교사 화면</a></div>
   <script>document.getElementById('tbtn').onclick = () => document.getElementById('tmenu').classList.toggle('on');</script>
 </body>
 </html>
