@@ -14,7 +14,7 @@ const adminHub = require('../adminHub');
 const QRCode = require('qrcode');
 
 const { CONFIG, CARDS, BASE_DECK, CHOICE_POOL, DROUGHT_POOL } = require('./game/cards');
-const { Battle, botChoose, shuffle } = require('./game/battle');
+const { Battle, shuffle } = require('./game/battle');
 const units = require('./game/units');
 const { cardArtSVG, cardBackSVG } = require('./game/cardArt');
 
@@ -82,7 +82,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 const NAME_RE = /^[0-9A-Za-z가-힣]{2,12}$/;
 const SPW_RE = /^\S{2,20}$/; // 학급 비밀번호 (보통 숫자 4자리)
 const classes = new Map();   // key(소문자 이름) -> 반
-const battles = new Map();   // id -> { id, key, battle, nums: [numA, numB|null], timer, botTimer, remainingUntil, phase }
+const battles = new Map();   // id -> { id, key, battle, nums: [numA, numB], timer, remainingUntil, phase }
 let battleSeq = 0;
 // 동시 사용 반 수 제한에 이 게임의 반 목록을 알려 줌
 limit.register('card', () => [...classes.values()].map(c => ({ id: c.key,
@@ -124,10 +124,12 @@ function samePw(pw, cls) {
 const SCH = cls => 'c:' + cls.key;  // 반 학생 채널
 const TCH = cls => 't:' + cls.key;  // 반 교사 채널
 
+const MAX_SUBMISSIONS = 100;
 function newStudent(num) {
   return { num, socketId: null, token: null, stage: 'lobby', deck: BASE_DECK.slice(), problem: null, offer: null,
     wrongStreak: 0, feedback: null, drought: false, typeBag: [], bagKey: '', wins: 0, losses: 0, draws: 0,
-    battleId: null, lastOpp: null, lastResult: null, round: 1 };
+    battleId: null, lastOpp: null, lastResult: null, round: 1, waitedOdd: false,
+    submissions: [], correctCount: 0, wrongCount: 0 };
 }
 function createClass({ name, pw, spw, size, mode, unitIds }) {
   const salt = crypto.randomBytes(8).toString('hex');
@@ -153,7 +155,7 @@ const sendClassList = () => io.to('browse').emit('classList', classNames());
 function closeClass(cls, reason) {
   if (cls.deleted) return;
   cls.deleted = true;
-  for (const rec of [...battles.values()]) if (rec.key === cls.key) { clearTimeout(rec.timer); clearTimeout(rec.botTimer); battles.delete(rec.id); }
+  for (const rec of [...battles.values()]) if (rec.key === cls.key) { clearTimeout(rec.timer); battles.delete(rec.id); }
   io.to(SCH(cls)).to(TCH(cls)).emit('classClosed', reason);
   for (const s of io.sockets.values()) if (s.data.kid === cls.id) { s.leave(SCH(cls)); s.leave(TCH(cls)); s.data.key = null; s.data.kid = null; s.data.num = null; s.data.teacher = false; }
   classes.delete(cls.key);
@@ -221,35 +223,48 @@ function queueInfo(cls) {
 function tryMatch(cls, force = false) {
   const online = Object.values(cls.students).filter(s => s.socketId);
   const queued = online.filter(s => s.stage === 'queue');
-  if (!queued.length) return;
-  if (!force && queued.length < online.length) { pushAll(cls); return; }
+  if (queued.length < 2) { pushAll(cls); return 0; }
+  if (!force && queued.length < online.length) { pushAll(cls); return 0; }
+  // 인원이 홀수면 직전에 홀수로 기다린 학생은 우선 짝지어 줌
+  let pool = queued.slice(), leftover = null;
+  if (pool.length % 2 === 1) {
+    const candidates = pool.filter(s => !s.waitedOdd);
+    const pickFrom = candidates.length ? candidates : pool;
+    leftover = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+    pool = pool.filter(s => s !== leftover);
+  }
   // 직전 상대와 다시 만나지 않도록 여러 번 섞어서 가장 좋은 조합 선택
   let best = null, bestRepeat = Infinity;
   for (let t = 0; t < 40; t++) {
-    const order = shuffle(queued.slice()); let rep = 0;
+    const order = shuffle(pool.slice()); let rep = 0;
     for (let i = 0; i + 1 < order.length; i += 2) if (order[i].lastOpp === order[i + 1].num || order[i + 1].lastOpp === order[i].num) rep++;
     if (rep < bestRepeat) { bestRepeat = rep; best = order; } if (rep === 0) break;
   }
-  for (let i = 0; i < best.length; i += 2) startBattle(cls, best[i], best[i + 1] || null);
-  teacherPush(cls);
-}
-function botDeck() {
-  const deck = BASE_DECK.slice();
-  while (deck.length < CONFIG.DECK_SIZE) {
-    const offer = shuffle(CHOICE_POOL.filter(id => !(CARDS[id].unique && deck.includes(id)))).slice(0, 3);
-    deck.push(offer[Math.floor(Math.random() * 3)]);
+  let pairs = 0;
+  for (let i = 0; i + 1 < best.length; i += 2) {
+    best[i].waitedOdd = false; best[i + 1].waitedOdd = false;
+    startBattle(cls, best[i], best[i + 1]);
+    pairs++;
   }
-  return deck;
+  if (leftover) {
+    leftover.waitedOdd = true;
+    const s = socketOf(leftover);
+    if (s) s.emit('notice', '인원이 홀수라서 한 판 기다리고 있어요. 친구가 대기에 들어오면 매칭돼요!');
+  }
+  pushAll(cls);
+  teacherPush(cls);
+  return pairs;
 }
 
 // ---------- 대결 진행 ----------
 function startBattle(cls, a, b) {
+  if (!a || !b) return;
   const id = 'B' + (++battleSeq);
   const sideA = { id: 'S' + a.num, name: `${a.num}번`, deck: a.deck };
-  const sideB = b ? { id: 'S' + b.num, name: `${b.num}번`, deck: b.deck } : { id: 'BOT', name: '연습 로봇', deck: botDeck(), isBot: true };
-  const rec = { id, key: cls.key, battle: new Battle(sideA, sideB), nums: [a.num, b ? b.num : null], timer: null, botTimer: null, remainingUntil: 0, phase: 'choose' };
+  const sideB = { id: 'S' + b.num, name: `${b.num}번`, deck: b.deck };
+  const rec = { id, key: cls.key, battle: new Battle(sideA, sideB), nums: [a.num, b.num], timer: null, remainingUntil: 0, phase: 'choose' };
   battles.set(id, rec);
-  for (const s of [a, b]) if (s) { s.stage = 'battle'; s.battleId = id; }
+  for (const s of [a, b]) { s.stage = 'battle'; s.battleId = id; }
   beginTurn(rec);
 }
 const clsOf = rec => { const c = classes.get(rec.key); return c && !c.deleted ? c : null; };
@@ -266,17 +281,15 @@ function beginTurn(rec) {
     return endBattle(rec);
   }
   rec.remainingUntil = Date.now() + CONFIG.TURN_SECONDS * 1000;
-  clearTimeout(rec.timer); clearTimeout(rec.botTimer);
+  clearTimeout(rec.timer);
   rec.timer = setTimeout(() => { B.timeoutAll(); finishTurn(rec); }, CONFIG.TURN_SECONDS * 1000 + 300);
-  const bot = B.sides.find(s => s.isBot);
-  if (bot && bot.choice === undefined) rec.botTimer = setTimeout(() => { B.choose(bot.id, botChoose(B, bot.id)); if (B.bothChosen()) finishTurn(rec); else pushBattle(rec); }, 1200 + Math.random() * 2500);
   // 둘 다 낼 카드가 없으면 잠깐 보여 주고 바로 진행
   if (B.bothChosen()) { clearTimeout(rec.timer); rec.timer = setTimeout(() => finishTurn(rec), 1500); }
   pushBattle(rec);
 }
 function finishTurn(rec) {
   if (rec.phase !== 'choose' || !battles.has(rec.id)) return;
-  clearTimeout(rec.timer); clearTimeout(rec.botTimer);
+  clearTimeout(rec.timer);
   rec.battle.resolve();
   rec.phase = 'reveal';
   rec.remainingUntil = Date.now() + CONFIG.REVEAL_SECONDS * 1000;
@@ -284,7 +297,7 @@ function finishTurn(rec) {
   rec.timer = setTimeout(() => { if (rec.battle.over) endBattle(rec); else beginTurn(rec); }, CONFIG.REVEAL_SECONDS * 1000);
 }
 function endBattle(rec, forfeitNum = null) {
-  clearTimeout(rec.timer); clearTimeout(rec.botTimer);
+  clearTimeout(rec.timer);
   const B = rec.battle, cls = clsOf(rec);
   battles.delete(rec.id);
   if (!cls) return;
@@ -298,7 +311,7 @@ function endBattle(rec, forfeitNum = null) {
     const myId = 'S' + stu.num, op = B.other(myId);
     const result = winner === 'draw' ? 'draw' : (winner === myId ? 'win' : 'lose');
     if (result === 'win') stu.wins++; else if (result === 'lose') stu.losses++; else stu.draws++;
-    stu.lastOpp = op.isBot ? null : Number(op.id.slice(1));
+    stu.lastOpp = Number(op.id.slice(1));
     stu.lastResult = { result, opponent: op.name, turns: B.turn, myHp: Math.max(0, B.side(myId).hp), opHp: Math.max(0, op.hp), forfeit: !!forfeitNum };
     stu.stage = 'result'; stu.battleId = null;
     push(cls, stu);
@@ -389,9 +402,16 @@ io.on('connection', socket => {
   });
   on('answer', ({ value } = {}) => { const c = ctx(); if (!c) return; const { cls, stu } = c;
     if (stu.stage !== 'problem' || !stu.problem) return;
-    if (units.check(stu.problem, value)) {
+    const ok = units.check(stu.problem, value);
+    const entry = units.formatSubmission(stu.problem, value, ok);
+    entry.round = stu.round;
+    stu.submissions.unshift(entry);
+    if (stu.submissions.length > MAX_SUBMISSIONS) stu.submissions.length = MAX_SUBMISSIONS;
+    if (ok) {
+      stu.correctCount++;
       stu.wrongStreak = 0; stu.offer = makeOffer(stu); stu.stage = 'offer'; stu.feedback = null;
     } else {
+      stu.wrongCount++;
       stu.wrongStreak++;
       if (stu.wrongStreak >= CONFIG.DROUGHT_WRONG) {
         // 가뭄 덱: 남은 빈칸만 가뭄 카드로 채움
@@ -527,31 +547,25 @@ io.on('connection', socket => {
     if (!SPW_RE.test(spw)) return cb({ ok: false, msg: '학급 비밀번호는 띄어쓰기 없이 2~20자로 정해 주세요.' });
     cls.spw = spw; cb({ ok: true }); teacherPush(cls);
   }));
-  on('tForceMatch', T((cls, _, cb) => { tryMatch(cls, true); cb({ ok: true }); }));
-  // 컴퓨터 대결 빼기 (num이 있으면 그 학생만, 없으면 컴퓨터와 대결 중인 학생 모두)
-  on('tCancelBot', T((cls, { num }, cb) => {
-    const list = num ? [cls.students[num]].filter(Boolean) : Object.values(cls.students);
-    let n = 0; for (const stu of list) if (cancelBotBattle(cls, stu)) n++;
-    if (!n) return cb({ ok: false, msg: '컴퓨터와 대결 중인 학생이 없어요. (이미 대결이 끝났을 수 있어요)' });
-    cb({ ok: true, n }); teacherPush(cls); pushAll(cls); // 바로 다시 컴퓨터와 붙지 않도록 자동 매칭은 하지 않음
+  on('tForceMatch', T((cls, _, cb) => {
+    const pairs = tryMatch(cls, true);
+    if (!pairs) return cb({ ok: false, msg: '대결 대기 중인 학생이 2명 이상 있어야 매칭할 수 있어요.' });
+    cb({ ok: true, pairs });
+  }));
+  // 학생별 문제 제출 기록 조회 (클릭한 학생 1명만 반환)
+  on('tStudentLog', T((cls, { num }, cb) => {
+    const stu = cls.students[Number(num)];
+    if (!stu) return cb({ ok: false, msg: '학생 번호를 찾을 수 없어요.' });
+    cb({
+      ok: true,
+      num: stu.num,
+      round: stu.round,
+      correctCount: stu.correctCount,
+      wrongCount: stu.wrongCount,
+      submissions: stu.submissions,
+    });
   }));
 });
-
-// 컴퓨터(연습 로봇)와의 대결만 취소: 기록은 남기지 않고 덱 그대로 대결 대기로 돌려보냄
-function isBotBattle(stu) {
-  const rec = stu.battleId && battles.get(stu.battleId);
-  return !!(rec && rec.battle.sides.some(s => s.isBot));
-}
-function cancelBotBattle(cls, stu) {
-  if (!isBotBattle(stu)) return false;
-  const rec = battles.get(stu.battleId);
-  clearTimeout(rec.timer); clearTimeout(rec.botTimer);
-  battles.delete(rec.id);
-  stu.battleId = null; stu.stage = 'queue';
-  const s = socketOf(stu); if (s) s.emit('notice', '선생님이 컴퓨터 대결을 멈췄어요. 다른 친구와 대결할 수 있게 기다려요!');
-  push(cls, stu);
-  return true;
-}
 
 function resetStudent(cls, stu) {
   if (stu.battleId && battles.has(stu.battleId)) endBattle(battles.get(stu.battleId), stu.num); // 대결 중이면 상대 승리
@@ -564,9 +578,10 @@ const STAGE_LABEL = { lobby: '대기', problem: '문제 풀이', offer: '카드 
 function teacherState(cls) {
   return { code: cls.code, size: cls.size, mode: cls.mode, units: cls.units, spw: cls.spw, queue: queueInfo(cls), deckSize: CONFIG.DECK_SIZE,
     students: Object.values(cls.students).map(s => {
-      let hp = null, bot = false;
-      if (s.battleId && battles.has(s.battleId)) { const b = battles.get(s.battleId).battle; const me = b.side('S' + s.num), op = b.other('S' + s.num); hp = `${me.hp} vs ${op.hp} (${op.name})`; bot = !!op.isBot; }
-      return { bot, num: s.num, online: !!s.socketId, stage: STAGE_LABEL[s.stage], cards: s.deck.length, round: s.round, wrong: s.wrongStreak, drought: s.drought, wins: s.wins, losses: s.losses, draws: s.draws, battle: hp };
+      let hp = null;
+      if (s.battleId && battles.has(s.battleId)) { const b = battles.get(s.battleId).battle; const me = b.side('S' + s.num), op = b.other('S' + s.num); hp = `${me.hp} vs ${op.hp} (${op.name})`; }
+      return { num: s.num, online: !!s.socketId, stage: STAGE_LABEL[s.stage], cards: s.deck.length, round: s.round, wrong: s.wrongStreak, drought: s.drought,
+        solved: s.correctCount, submitted: s.correctCount + s.wrongCount, wins: s.wins, losses: s.losses, draws: s.draws, battle: hp };
     }), matches: cls.matches.slice(0, 50) };
 }
 const tTimers = new Map();

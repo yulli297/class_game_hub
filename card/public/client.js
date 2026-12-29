@@ -379,7 +379,7 @@ function renderQueue() {
   const q = S.queue || { waiting: 0, online: 0 };
   app.innerHTML = topbar() + `<div class="screen"><div class="panel center-panel">
     <h1 class="title" style="font-size:clamp(26px,calc(var(--vh)*5.5),46px)">결투장 문 앞에서 대기 중…</h1>
-    <p class="sub">접속한 친구들이 모두 덱을 완성하면 무작위로 상대가 정해져요.</p>
+    <p class="sub">접속한 친구들이 모두 덱을 완성하면 2명씩 짝을 지어 대결해요.</p>
     <div class="title" style="font-size:clamp(40px,calc(var(--vh)*10),80px)">${q.waiting} / ${q.online}</div>
     <div class="row" style="margin-top:calc(var(--vh)*3)"><button class="btn dark" id="lv">대기 취소</button></div></div></div>`;
   $('#lv').onclick = () => socket.emit('leaveQueue');

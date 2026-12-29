@@ -1,5 +1,5 @@
 // =============================================================
-//  대결 엔진: 카드 뽑기, 동시 공개, 효과 계산, 컴퓨터(봇) 선택
+//  대결 엔진: 카드 뽑기, 동시 공개, 효과 계산
 // =============================================================
 const { CONFIG, CARDS } = require('./cards');
 
@@ -7,7 +7,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 
 function makeSide(info) {
   return {
-    id: info.id, name: info.name, isBot: !!info.isBot,
+    id: info.id, name: info.name,
     hp: CONFIG.HP, maxHp: CONFIG.HP, mp: CONFIG.MP, maxMp: CONFIG.MP,
     draw: shuffle(info.deck.slice()), grave: [], hand: [],
     buff: 0, nextBuff: 0, carry: 0, choice: undefined, // undefined=아직, null=패스, 숫자=손패 위치
@@ -129,37 +129,10 @@ class Battle {
   // 각 학생에게 보낼 화면 정보 (상대 손패는 숨김)
   view(id) {
     const me = this.side(id), op = this.other(id);
-    const pub = s => ({ name: s.name, hp: s.hp, maxHp: s.maxHp, mp: s.mp, maxMp: s.maxMp, buff: s.buff, carry: s.carry, deckLeft: s.draw.length, isBot: s.isBot });
+    const pub = s => ({ name: s.name, hp: s.hp, maxHp: s.maxHp, mp: s.mp, maxMp: s.maxMp, buff: s.buff, carry: s.carry, deckLeft: s.draw.length });
     return { turn: this.turn, me: { ...pub(me), hand: me.hand, chosen: me.choice !== undefined, choice: me.choice },
       op: { ...pub(op), chosen: op.choice !== undefined }, over: this.over, winner: this.winner };
   }
 }
 
-// ---------- 컴퓨터(봇)의 카드 선택 ----------
-function botScore(id, me, op, hand) {
-  const c = CARDS[id]; let sc = 0;
-  if (c.gainMp) sc += ({ 0: 7, 1: 6, 2: 3, 3: 1 }[me.mp] ?? 0.3) * (c.gainMp / 5);
-  if (c.shield) sc += 0.55 * Math.min(c.shield, 3.5) + 0.4 + (me.hp <= 6 ? 1.5 : 0);
-  if (c.heal) sc += 0.8 * Math.min(c.heal, me.maxHp - me.hp) - 1;
-  if (c.dmg) {
-    const d = c.dmg + me.buff;
-    let exp = c.pierce ? d : 0.65 * d + 0.35 * Math.max(0, d - 2.8);
-    if (c.doubleVsShield) exp = 0.65 * d + 0.35 * Math.max(0, 2 * d - 2.8);
-    if (c.shatter) exp = d + (op.carry ? 0.5 : 0);
-    sc += 1.2 * exp + (d >= op.hp ? 8 : 0) + (me.buff ? 1 : 0);
-  }
-  if (c.dmgLost) { const d = Math.round((me.maxHp - me.hp) * c.dmgLost) + me.buff; sc += 1.2 * (0.65 * d + 0.35 * Math.max(0, d - 2.8)) + (d >= op.hp ? 8 : 0); }
-  if (c.fillMp) sc += ({ 0: 7, 1: 6, 2: 5, 3: 3, 4: 2 }[me.mp] ?? 0) + 1.5;
-  if (c.buffNext) sc += 1.8;
-  if (c.reflect) sc += 1.8;
-  if (c.joker) sc += hand.filter(x => x !== id).reduce((t, x) => t + botScore(x, me, op, []) + 0.3 * CARDS[x].cost, 0) * 1.05;
-  return sc - 0.3 * c.cost + (Math.random() * 2 - 1) * 1.5;
-}
-function botChoose(battle, id) {
-  const me = battle.side(id), op = battle.other(id);
-  let best = null, bestS = -Infinity;
-  me.hand.forEach((cid, i) => { if (CARDS[cid].cost > me.mp) return; const s = botScore(cid, me, op, me.hand); if (s > bestS) { bestS = s; best = i; } });
-  return best;
-}
-
-module.exports = { Battle, botChoose, shuffle };
+module.exports = { Battle, shuffle };

@@ -4,7 +4,10 @@
 //  - 새 단원을 만들면 이 폴더에 파일을 넣고 file 칸에 파일 이름만 적으면 돼요.
 //  - 단원 파일은 { TYPES, makeProblem, publicProblem, check } 를 내보내야 해요.
 // =============================================================
+const K = require('./_common');
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const OPT_NO = ['①', '②', '③', '④'];
 
 const UNITS = [
   { id: 'g6s1u1', sem: 1, no: 1, name: '분수의 나눗셈',            file: 'g6s1u1-fraction-division.js' },
@@ -57,4 +60,78 @@ const check = (p, value) => (p.options && String(value ?? '').trim() === '' ? fa
 // 화면에 보여 줄 단원 목록
 const unitList = () => UNITS.map(u => ({ id: u.id, sem: u.sem, no: u.no, name: u.name, label: u.label, ready: u.ready }));
 
-module.exports = { UNITS, BY_ID, unitList, validUnits, nextProblem, publicProblem, check };
+function formatFracInput(value, unit) {
+  const raw = String(value ?? '').trim();
+  const unitTxt = unit ? ` ${escHtml(unit)}` : '';
+  if (raw.includes('|')) {
+    const [w, n, d] = raw.split('|').map(x => x.trim());
+    if (!w && !n && !d) return '(비어 있음)';
+    if (n && d) return `${w ? escHtml(w) : ''}<span class="fr"><i>${escHtml(n)}</i><i>${escHtml(d)}</i></span>${unitTxt}`;
+    if (w && !n && !d) return `${escHtml(w)}${unitTxt}`;
+    const parts = [];
+    if (w) parts.push(`자연수 ${escHtml(w)}`);
+    if (n) parts.push(`분자 ${escHtml(n)}`);
+    if (d) parts.push(`분모 ${escHtml(d)}`);
+    return `${parts.join(', ')} (미완성)`;
+  }
+  const m = raw.match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
+  if (m) return `${m[1] ? escHtml(m[1]) : ''}<span class="fr"><i>${escHtml(m[2])}</i><i>${escHtml(m[3])}</i></span>${unitTxt}`;
+  return raw ? `${escHtml(raw)}${unitTxt}` : '(비어 있음)';
+}
+
+// 교사 화면 학생별 제출 기록용 정리 (사용자 입력값은 모두 HTML 이스케이프)
+function formatSubmission(p, value, correct) {
+  value = String(value ?? '').slice(0, 40);   // 아주 긴 입력이 100건씩 메모리에 쌓이지 않게 자름
+  const pub = publicProblem(p);
+  const unitTxt = pub.unit ? ` ${escHtml(pub.unit)}` : '';
+  let kind = 'num', submittedHtml = '', correctHtml = '', note = '';
+
+  if (p.options) {
+    kind = 'choice';
+    const raw = String(value ?? '').trim();
+    const idx = raw === '' ? -1 : Number(raw);
+    if (Number.isInteger(idx) && idx >= 0 && idx < p.options.length) {
+      const optHtml = p.options[idx];
+      const hasSvg = /<svg[\s>]/i.test(optHtml);
+      submittedHtml = `<span class="choice-ans ${hasSvg ? 'has-svg' : ''}"><span class="cno">${OPT_NO[idx] || (idx + 1)}</span>${optHtml}</span>`;
+    } else {
+      submittedHtml = escHtml(raw || '(선택 안 함)');
+    }
+    const ansIdx = p.answer;
+    if (Number.isInteger(ansIdx) && ansIdx >= 0 && ansIdx < p.options.length) {
+      const ansOpt = p.options[ansIdx];
+      const hasSvg = /<svg[\s>]/i.test(ansOpt);
+      correctHtml = `<span class="choice-ans ${hasSvg ? 'has-svg' : ''}"><span class="cno">${OPT_NO[ansIdx] || (ansIdx + 1)}</span>${ansOpt}</span>`;
+    }
+  } else if (p.frac) {
+    kind = 'frac';
+    submittedHtml = formatFracInput(value, pub.unit);
+    correctHtml = `${K.frText(p.frac.n, p.frac.d, true)}${unitTxt}`;
+    if (!correct) {
+      const f = K.parseFrac(value);
+      if (f && !f.reduced && f.n * p.frac.d === p.frac.n * f.d) note = '약분하지 않음';
+    }
+  } else {
+    kind = 'num';
+    const raw = String(value ?? '').trim();
+    submittedHtml = raw ? escHtml(raw) : '(비어 있음)';
+    const ansVal = p.answer100 !== undefined ? K.h2s(p.answer100) : String(p.answer ?? '');
+    correctHtml = `${escHtml(ansVal)}${unitTxt}`;
+  }
+
+  return {
+    at: Date.now(),
+    problemId: p.id,
+    chapter: pub.chapter,
+    label: pub.label,
+    textHtml: pub.text,
+    figs: (pub.figs || []).map(f => ({ svg: f.svg, cap: f.cap || '' })),
+    kind,
+    submittedHtml,
+    correctHtml,
+    correct: !!correct,
+    note,
+  };
+}
+
+module.exports = { UNITS, BY_ID, unitList, validUnits, nextProblem, publicProblem, check, formatSubmission };
