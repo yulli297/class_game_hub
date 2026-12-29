@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>살아남아라 상식퀴즈!</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="page-student">
+
+  <!-- 전역 3D 하늘 경기장 배경 (첫 입장 화면부터 게임 화면까지 끊김 없이 표시) -->
+  <div id="arena-container" class="arena-stage"></div>
+
+  <!-- 1. 입장 & 로봇 꾸미기 화면 -->
+  <section id="view-join" class="view active">
+    <div class="join-card card">
+      <div class="join-grid">
+        <div class="join-left">
+          <div class="game-badge">구름 위 64칸 서바이벌</div>
+          <h1 class="game-title">살아남아라 상식퀴즈!</h1>
+          <p class="game-sub">정답 색깔 발판으로 달려가 살아남아요! (1칸 1명 · 3초 밀어내기)</p>
+
+          <div class="form-group">
+            <label for="input-class">반 이름</label>
+            <input id="input-class" type="text" maxlength="12" placeholder="선생님이 알려 준 반 이름" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label for="input-name">내 이름</label>
+            <input id="input-name" type="text" maxlength="8" placeholder="내 이름 (최대 8자)" autocomplete="off">
+          </div>
+
+          <p id="join-error" class="form-error" aria-live="polite"></p>
+          <button id="btn-join" class="btn btn-primary btn-lg" type="button">경기장 입장하기</button>
+          <div class="join-links">
+            <a href="/" class="link-soft">다른 게임 보기</a>
+            <a href="/quiz-survival/teacher" class="link-soft">교사 화면</a>
+          </div>
+        </div>
+
+        <div class="join-right">
+          <div class="preview-box">
+            <canvas id="robot-preview" width="180" height="200"></canvas>
+            <div class="preview-caption">내 각진 로봇</div>
+          </div>
+          <div class="custom-block">
+            <div class="custom-label">로봇 색깔</div>
+            <div id="color-picker" class="swatch-list"></div>
+          </div>
+          <div class="custom-block">
+            <div class="custom-label">머리 장식</div>
+            <div id="hat-picker" class="hat-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 3D 하늘 경기장 플레이 & 대기실 화면 -->
+  <section id="view-play" class="view">
+
+    <!-- 상단 HUD -->
+    <header id="hud-top" class="hud-top">
+      <div class="hud-left">
+        <span id="hud-class" class="pill pill-dark">반</span>
+        <span id="hud-round" class="pill pill-soft">대기 중</span>
+        <span id="hud-me" class="pill pill-accent">나</span>
+      </div>
+
+      <div id="quiz-card" class="quiz-hud-card">
+        <div class="quiz-hud-head">
+          <span id="quiz-cat" class="pill pill-highlight">연습 시간</span>
+          <span id="hud-timer" class="timer-badge">대기</span>
+        </div>
+        <div id="quiz-text" class="quiz-hud-text">선생님이 시작할 때까지 자유롭게 뛰어다니며 연습해요!</div>
+        <div id="quiz-choices" class="choice-list"></div>
+        <div id="quiz-reveal" class="quiz-reveal info"></div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-view-toggle" class="btn btn-soft btn-sm" type="button">전체 보기</button>
+        <button id="btn-mute" class="btn btn-soft btn-sm" type="button">소리 켜짐</button>
+      </div>
+    </header>
+
+    <!-- 하단 자유 이동 조이스틱 & 3초 밀어내기 버튼 -->
+    <div id="controls-wrap" class="controls-wrap">
+      <div id="joystick-zone" class="joystick-zone" aria-label="이동 조이스틱">
+        <div class="joystick-base"></div>
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+
+      <div class="push-wrap">
+        <button id="btn-push" class="btn-push" type="button">
+          <span id="push-cd-ring" class="push-cd-ring"></span>
+          <span class="push-inner">
+            <span class="push-title">밀어내기!</span>
+            <span id="push-cd-text" class="push-cd-text">준비완료!</span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 관전 모드 바 -->
+    <div id="spectate-bar" class="spectate-bar hidden">
+      <span class="spectate-label">관전 중 · 경기장을 지켜보고 있어요!</span>
+    </div>
+    <!-- 3. 최종 시상식 오버레이 (3D 무대 시상대가 보이도록 하단 배치) -->
+    <div id="view-result" class="result-dock hidden">
+      <div class="result-dock-card card">
+        <div class="result-dock-head">
+          <span class="game-badge">최종 시상식</span>
+          <h2 id="result-title" class="result-title">우승!</h2>
+          <p id="result-my-summary" class="result-summary"></p>
+        </div>
+        <ul id="result-rankings" class="rank-list rank-list-compact"></ul>
+        <p class="result-wait">선생님이 다음 판을 준비하면 자동으로 대기실로 이동해요.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15분 무입력 연결 휴식 오버레이 -->
+  <div id="idle-overlay" class="modal-backdrop hidden">
+    <div class="modal-card card">
+      <h3>연결을 잠시 쉬고 있어요</h3>
+      <p id="idle-msg">15분 동안 움직임이 없어 연결을 쉬고 있어요.</p>
+      <button id="btn-reconnect" class="btn btn-primary" type="button">다시 연결하기</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/liar/lib/three.min.js"></script>
+  <script src="sound.js"></script>
+  <script src="arena3d.js"></script>
+  <script src="student.js"></script>
+</body>
+</html>

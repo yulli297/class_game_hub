@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>살아남아라 상식퀴즈! — 교사 화면</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="page-teacher">
+
+  <!-- 전역 3D 하늘 경기장 배경 (첫 로그인 화면부터 게임 화면까지 끊김 없이 표시) -->
+  <div id="t-arena-container" class="arena-stage"></div>
+
+  <!-- 1. 교사 로그인 & 반 개설 -->
+  <section id="view-login" class="view active">
+    <div class="login-card card">
+      <div class="game-badge">교사 화면 · 큰 TV 겸용</div>
+      <h1 class="game-title">살아남아라 상식퀴즈!</h1>
+      <p class="game-sub">구름 위 64칸 하늘 경기장을 열고 QR코드로 학생들을 초대해요.</p>
+
+      <div class="form-group">
+        <label for="t-input-pw">교사 비밀번호</label>
+        <input id="t-input-pw" type="password" placeholder="선생님 공통 비밀번호" autocomplete="current-password">
+      </div>
+      <div class="form-group">
+        <label for="t-input-class">반 이름</label>
+        <input id="t-input-class" type="text" maxlength="12" placeholder="예: 햇살반, 6학년1반 (2~12자)" autocomplete="off">
+      </div>
+
+      <p id="t-login-error" class="form-error" aria-live="polite"></p>
+      <button id="t-btn-open" class="btn btn-primary btn-lg" type="button">경기장 열기</button>
+      <div class="join-links">
+        <a href="/" class="link-soft">게임 목록으로</a>
+        <a href="/quiz-survival/" class="link-soft">학생 화면 보기</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 교사 메인 무대 (3D 항공뷰 + 로비 설정 + 진행 제어 + 시상식) -->
+  <section id="view-stage" class="view">
+
+    <!-- 상단 제어 바 -->
+    <header id="t-topbar" class="t-topbar">
+      <div class="t-top-left">
+        <span id="t-class-badge" class="pill pill-dark">반</span>
+        <span id="t-status-badge" class="pill pill-soft">대기 중</span>
+        <span id="t-timer" class="timer-badge">대기</span>
+      </div>
+      <div class="t-top-right">
+        <button id="t-btn-pause" class="btn btn-warn btn-sm hidden" type="button">일시정지</button>
+        <button id="t-btn-skip" class="btn btn-primary btn-sm hidden" type="button">바로 정답</button>
+        <button id="t-btn-reset" class="btn btn-soft btn-sm hidden" type="button">대기실로</button>
+        <button id="t-btn-qmodal" class="btn btn-soft btn-sm" type="button">문제 관리</button>
+        <button id="t-btn-mute" class="btn btn-soft btn-sm" type="button">소리 켜짐</button>
+        <button id="t-btn-close" class="btn btn-danger btn-sm" type="button">반 닫기</button>
+      </div>
+    </header>
+
+    <!-- 진행 중 상단 퀴즈 배너 (교실 뒤쪽 가독성 보강) -->
+    <div id="t-quiz-banner" class="t-quiz-banner hidden">
+      <div class="t-q-head">
+        <span id="t-q-cat" class="pill pill-highlight">Q1</span>
+        <span id="t-q-slots" class="pill pill-soft">정답 발판 16칸</span>
+      </div>
+      <div id="t-q-text" class="t-q-text"></div>
+      <div id="t-q-choices" class="choice-list"></div>
+      <div id="t-q-explain" class="t-q-explain hidden"></div>
+    </div>
+
+    <!-- 로비 우측 설정 & QR 패널 -->
+    <aside id="t-lobby-panel" class="t-lobby-panel card">
+      <div class="qr-row">
+        <img id="t-qr-img" class="qr-img" alt="학생 입장 QR코드">
+        <div class="qr-info">
+          <div class="qr-title">학생 입장 QR</div>
+          <div id="t-join-url" class="qr-url"></div>
+          <button id="t-btn-copy" class="btn btn-soft btn-xs" type="button">주소 복사</button>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <label class="setting-item">
+          <span>진행 방식</span>
+          <select id="t-opt-mode">
+            <option value="survival">서바이벌 (1회 탈락)</option>
+            <option value="lives">목숨 3개 · 점수제</option>
+          </select>
+        </label>
+        <label class="setting-item">
+          <span>문제 유형</span>
+          <select id="t-opt-filter">
+            <option value="all">OX + 4지선다 섞기</option>
+            <option value="ox">OX 퀴즈만</option>
+            <option value="mc">4지선다만</option>
+            <option value="custom">직접 추가 문제만</option>
+          </select>
+        </label>
+        <label class="setting-item">
+          <span>라운드 수</span>
+          <select id="t-opt-rounds">
+            <option value="5">5라운드</option>
+            <option value="8">8라운드</option>
+            <option value="10" selected>10라운드</option>
+            <option value="15">15라운드</option>
+            <option value="20">20라운드</option>
+          </select>
+        </label>
+        <label class="setting-item">
+          <span>제한 시간</span>
+          <select id="t-opt-time">
+            <option value="8">8초 (빠름)</option>
+            <option value="10">10초</option>
+            <option value="12" selected>12초 (기본)</option>
+            <option value="15">15초</option>
+            <option value="20">20초 (여유)</option>
+          </select>
+        </label>
+        <label class="setting-toggle">
+          <input id="t-opt-push" type="checkbox" checked>
+          <span>밀어내기 허용 (3초마다)</span>
+        </label>
+      </div>
+
+      <div class="students-box">
+        <div class="students-head">
+          <span>입장한 친구들</span>
+          <span id="t-student-count" class="pill pill-accent">0명 입장</span>
+        </div>
+        <ul id="t-student-list" class="student-list"></ul>
+      </div>
+
+      <div class="lobby-actions">
+        <button id="t-btn-open-qmodal" class="btn btn-soft" type="button">문제 추가·관리</button>
+        <button id="t-btn-start" class="btn btn-primary btn-lg" type="button">게임 시작!</button>
+      </div>
+    </aside>
+
+    <!-- 최종 시상식 하단 도크 (3D 무대 시상대에 올라간 1·2·3위 로봇이 시원하게 보이도록!) -->
+    <div id="t-result-overlay" class="result-dock hidden">
+      <div class="result-dock-card card">
+        <div class="result-dock-top">
+          <div class="result-dock-title">
+            <span class="game-badge">최종 시상식</span>
+            <h2 class="result-heading">살아남아라 상식퀴즈! 결과</h2>
+          </div>
+          <div id="t-winners" class="winners-grid"></div>
+          <div class="result-actions">
+            <button id="t-btn-again" class="btn btn-primary" type="button">바로 다시 하기</button>
+            <button id="t-btn-to-lobby" class="btn btn-soft" type="button">대기실로</button>
+          </div>
+        </div>
+        <ul id="t-rankings" class="rank-list rank-list-compact"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 문제 추가·관리 모달 -->
+  <div id="q-modal" class="modal-backdrop hidden">
+    <div class="q-modal-card card">
+      <div class="q-modal-head">
+        <h3>상식 퀴즈 문제 관리</h3>
+        <span id="q-default-count" class="pill pill-soft"></span>
+        <button id="q-btn-close" class="btn btn-soft btn-sm" type="button">닫기</button>
+      </div>
+
+      <div class="q-form">
+        <div class="q-form-row">
+          <select id="q-type">
+            <option value="mc">4지선다</option>
+            <option value="ox">OX 퀴즈</option>
+          </select>
+          <input id="q-cat" type="text" maxlength="12" placeholder="분류 (예: 사회, 과학)">
+        </div>
+        <input id="q-text" type="text" maxlength="120" placeholder="문제 내용을 입력해 주세요">
+
+        <div id="q-ox-wrap" class="q-sub hidden">
+          <label>OX 정답:
+            <select id="q-ox-ans">
+              <option value="0">O (파랑 발판)</option>
+              <option value="1">X (빨강 발판)</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="q-mc-wrap" class="q-sub">
+          <div class="q-choices-inputs">
+            <input id="q-c0" type="text" maxlength="32" placeholder="빨강 보기 (1번)">
+            <input id="q-c1" type="text" maxlength="32" placeholder="노랑 보기 (2번)">
+            <input id="q-c2" type="text" maxlength="32" placeholder="초록 보기 (3번)">
+            <input id="q-c3" type="text" maxlength="32" placeholder="파랑 보기 (4번)">
+          </div>
+          <label>정답 색깔:
+            <select id="q-mc-ans">
+              <option value="0">빨강 (1번)</option>
+              <option value="1">노랑 (2번)</option>
+              <option value="2">초록 (3번)</option>
+              <option value="3">파랑 (4번)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="q-form-row">
+          <input id="q-explain" type="text" maxlength="120" placeholder="짧은 해설 (선택)">
+          <button id="q-btn-add" class="btn btn-primary" type="button">문제 추가</button>
+        </div>
+      </div>
+
+      <ul id="q-custom-list" class="q-custom-list"></ul>
+    </div>
+  </div>
+
+  <!-- 15분 무입력 연결 휴식 오버레이 -->
+  <div id="t-idle-overlay" class="modal-backdrop hidden">
+    <div class="modal-card card">
+      <h3>연결을 잠시 쉬고 있어요</h3>
+      <p id="t-idle-msg">15분 동안 조작이 없어 연결을 쉬고 있어요.</p>
+      <button id="t-btn-reconnect" class="btn btn-primary" type="button">다시 연결하기</button>
+    </div>
+  </div>
+
+  <div id="t-toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/liar/lib/three.min.js"></script>
+  <script src="sound.js"></script>
+  <script src="arena3d.js"></script>
+  <script src="teacher.js"></script>
+</body>
+</html>

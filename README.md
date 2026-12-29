@@ -13,6 +13,7 @@
 | `https://내주소.onrender.com/liar/` | **동물 탐정 라이어 게임** — 6모둠 대항, 가짜 제시어를 받은 라이어 모둠을 힌트로 찾아내기 (교사 화면은 3D) | `/liar/teacher` |
 | `https://내주소.onrender.com/hexmath/` | **수학 땅 따먹기** — 차시 문제를 맞히고 뒤집힌 칸을 점령하는 모둠 대항 게임 | `/hexmath/teacher` |
 | `https://내주소.onrender.com/draw-relay/` | **릴레이 그림 그리기** — 앞 친구의 그림을 잠깐 보고 이어 그리는 모둠 릴레이 미술 | `/draw-relay/teacher` |
+| `https://내주소.onrender.com/quiz-survival/` | **살아남아라 상식퀴즈!** — 구름 위 64칸 3D 하늘 경기장에서 정답 발판에 올라서는 상식 퀴즈 서바이벌 | `/quiz-survival/teacher` |
 | `https://yulli297.github.io/homepage/admin/` | **통합 관리자 화면 (관리자 전용)** — 공놀이 정적 홈페이지에서 이 서버의 8개 게임 실행·접속 상태 확인 및 반 닫기 (첫 화면·교사 화면에는 링크 없음) | |
 
 예전 카드게임 주소(`주소/?c=반이름`, `주소/teacher`)로 들어오면 자동으로 `/card/` 주소로 넘어가요. 그래서 예전에 인쇄한 카드게임 QR도 그대로 쓸 수 있어요.

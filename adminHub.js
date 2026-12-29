@@ -24,6 +24,7 @@ const GAMES_META = [
   { id: 'hexmath',    name: '수학 땅 따먹기',            subject: '6학년 수학', kind: '모둠 대항',     studentUrl: '/hexmath/',    teacherUrl: '/hexmath/teacher',    limited: true },
   { id: 'draw-relay',    name: '릴레이 그림 그리기',        subject: '미술',       kind: '모둠 릴레이',   studentUrl: '/draw-relay/',    teacherUrl: '/draw-relay/teacher',    limited: true },
   { id: 'telestrations', name: '텔레스트레이션',            subject: '미술',       kind: '모둠 릴레이',   studentUrl: '/telestrations/', teacherUrl: '/telestrations/teacher', limited: true },
+  { id: 'quiz-survival', name: '살아남아라 상식퀴즈!',      subject: '상식·놀이',  kind: '3D 서바이벌',   studentUrl: '/quiz-survival/', teacherUrl: '/quiz-survival/teacher', limited: true },
 ];
 
 const providers = new Map(); // gameId -> { list: () => [...], close: (id) => { ok, msg? } }
