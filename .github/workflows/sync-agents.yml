@@ -1,0 +1,58 @@
+name: Sync agents to ai-memory
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'agents/**'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-agents-to-ai-memory
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    if: github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[agents-sync]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check sync token secret
+        env:
+          SYNC_TOKEN: ${{ secrets.AGENTS_SYNC_TOKEN }}
+        run: |
+          if [ -z "$SYNC_TOKEN" ]; then
+            echo "::error::AGENTS_SYNC_TOKEN 시크릿이 등록되지 않았습니다. Settings > Secrets and variables > Actions에 Fine-grained PAT를 추가해 주세요."
+            exit 1
+          fi
+
+      - name: Checkout class_game_hub (source)
+        uses: actions/checkout@v4
+        with:
+          path: source
+
+      - name: Checkout ai-memory (target)
+        uses: actions/checkout@v4
+        with:
+          repository: yulli297/ai-memory
+          ref: main
+          token: ${{ secrets.AGENTS_SYNC_TOKEN }}
+          path: target
+
+      - name: Sync agents folder and push if changed
+        run: |
+          mkdir -p target/agents
+          rsync -a --delete source/agents/ target/agents/
+          cd target
+          if [ -z "$(git status --porcelain agents)" ]; then
+            echo "변경 사항이 없어 동기화를 건너뜁니다."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A agents
+          git commit -m "chore: sync agents from class_game_hub [agents-sync] [skip ci]"
+          git push origin main

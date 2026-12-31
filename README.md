@@ -60,3 +60,5 @@
 | `relay/` | 릴레이 이야기 짓기 (`relay/적용방법.md`에 자세한 사용법) |
 | `auction/` | 지구 사수! 실천 비밀 경매 (`auction/적용방법.md`에 자세한 사용법) |
 | `liar/` | 동물 탐정 라이어 게임 (`liar/적용방법.md`에 자세한 사용법) |
+| `agents/` | Claude 연계 에이전트 스킬 (`agents/README.md` 안내, `ai-memory` 저장소와 양방향 자동 동기화) |
+

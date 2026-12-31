@@ -1,0 +1,18 @@
+{
+  "$schema": "https://t3.codes/schema/t3.json",
+  "defaultThreadEnvMode": "local",
+  "scripts": [
+    {
+      "name": "점검 (check)",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\user\\.gemini\\config\\skills\\hybrid-dev-pipeline\\scripts\\check.ps1\" -SaveDiff",
+      "icon": "test"
+    },
+    {
+      "name": "서버 실행",
+      "command": "npm start",
+      "icon": "play",
+      "async": true,
+      "previewUrl": "http://localhost:3000"
+    }
+  ]
+}
